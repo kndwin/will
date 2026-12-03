@@ -11,7 +11,7 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Effect's EventLog has events and handlers. Will adds the step between one event and the next: Reaction.make names the event it runs after and the events it may return, and Reaction.handler does the work."
+          text: "Effect's EventLog has events and handlers. Will adds the step between one event and the next: Reaction.make names the event it runs after and the events it may return, and ReactionHandler.make does the work."
         },
         { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
         {

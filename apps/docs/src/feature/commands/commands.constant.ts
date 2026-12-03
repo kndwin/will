@@ -19,7 +19,7 @@ export const commandsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Effect's EventLog lets anything write an event. Will adds one rule in front of it: an event is written because a command ran. Command.make declares the request, with its payload, the events it may write and the errors it may fail with. Command.handler decides."
+          text: "Effect's EventLog lets anything write an event. Will adds one rule in front of it: an event is written because a command ran. Command.make declares the request, with its payload, the events it may write and the errors it may fail with. CommandHandler.make decides."
         },
         { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" }
       ]

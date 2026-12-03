@@ -1,6 +1,6 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect, Layer, Schema } from "effect"
+import { Effect, Exit, Layer, Schema } from "effect"
 import { EventGroup } from "effect/eventlog"
 import { SqlClient } from "effect/sql"
 import { Activity, WorkflowEngine } from "effect/workflow"
@@ -193,6 +193,18 @@ describe("Will", () => {
 })
 
 describe("Module.makeGraph", () => {
+  it.effect("refuses a module with an event nothing projects", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const module = Module.make("invoice", { ...makeModule(false), projections: [] })
+      const layer = Will.layer([module]).pipe(Layer.provide(SqliteClient.layer({ filename: ":memory:" })))
+      // Act
+      const exit = yield* Effect.exit(Layer.build(layer))
+      // Assert
+      assert.strictEqual(Exit.hasDies(exit), true)
+    }).pipe(Effect.scoped)
+  )
+
   it("declares the same call stack the log records", () => {
     // Arrange
     const graph = Module.makeGraph(makeModule(true))

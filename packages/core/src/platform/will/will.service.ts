@@ -3,7 +3,8 @@ import { SqlClient, SqlError } from "effect/sql"
 import { Workflow, WorkflowEngine } from "effect/workflow"
 import type * as Command from "../../feature/command/command.make.ts"
 import type * as ReactionHandler from "../../feature/reaction/reaction-handler.make.ts"
-import type * as Module from "../module/module.make.ts"
+import { getGraphIssues } from "../../feature/call-stack/call-stack.pure.ts"
+import * as Module from "../module/module.make.ts"
 import {
   AppendedEventSchema,
   WrittenEventSchema,
@@ -196,6 +197,19 @@ export class Will extends Context.Service<
               payload
             } satisfies typeof AppendedEventSchema.Type
           }).pipe(Effect.orDie)
+
+        const graphs = modules.map((module) => Module.makeGraph(module))
+        const issues = getGraphIssues({
+          graph: {
+            name: graphs.map((graph) => graph.name).join(", "),
+            commands: graphs.flatMap((graph) => graph.commands),
+            reactions: graphs.flatMap((graph) => graph.reactions),
+            projected: graphs.flatMap((graph) => graph.projected)
+          }
+        })
+        if (issues.length > 0) {
+          return yield* Effect.die(new Error(issues.map((issue) => issue.message).join("\n")))
+        }
 
         if (Option.isNone(engine) && reactions.some((item) => item.reaction.durable)) {
           return yield* Effect.die(new Error("A durable reaction needs a WorkflowEngine: provide one to Will.layer"))

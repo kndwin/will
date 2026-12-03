@@ -29,8 +29,8 @@ conventions as code.
 
 ## Status
 
-Will is a design, not a package yet. Nothing is published, and the code below and in the docs is the API as it is
-meant to read, which can still change. Events are the real thing: they are Effect's own, from `effect/eventlog`.
+Will is early. `@will/core` is in `packages/core` and runs the two example apps, but it is not published yet and its
+API can still change. Events are Effect's own, from `effect/eventlog`.
 
 ## How it fits
 
@@ -43,7 +43,7 @@ export const InvoiceEvents = EventGroup.empty.add({
 })
 
 // a command: read the tables, decide, return events
-export const PayInvoice = Command.make("PayInvoice", {
+export const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
   events: InvoiceEvents,
   error: InvoiceNotOpen
@@ -55,7 +55,7 @@ export const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
 }))
 
 // a reaction: after an event, side effects, then new events
-export const SendReceipt = Reaction.make("SendReceipt", {
+export const SendReceiptReaction = Reaction.make("SendReceipt", {
   on: [InvoiceEvents, "InvoicePaid"],
   events: ReceiptEvents,
   durable: true
@@ -68,7 +68,7 @@ Together they declare a call stack, and every recorded event carries the command
 PayInvoice                       command
 └─ InvoicePaid                   event     → invoices
    └─ SendReceipt                reaction  durable
-      └─ ReceiptSent             event     → receipts
+      └─ ReceiptSent             event     → invoices
 ```
 
 That is the point of the design. A feature becomes one tree to get right, with one small job at each node, so a
@@ -87,9 +87,11 @@ coding agent writes more correct code by writing the correct call stack. See
 
 ## Apps
 
-| app         | what it is                                                                                                            |
-| :---------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `apps/docs` | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft) |
+| app                 | what it is                                                                                                                                               |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/docs`         | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft)                                    |
+| `apps/example-base` | invoices on Will alone: a `server` with an HTTP API over SQLite, and an effect-ui `client` that shows each command's call stack                          |
+| `apps/example-warp` | the same module with [Warp](https://github.com/kndwin/warp): the `server` serves the invoices and Will's log as shapes, and the `client` reads them live |
 
 ## Develop
 
@@ -98,6 +100,10 @@ Scripts run on Bun, which is installed as a dev dependency.
 ```bash
 pnpm install
 pnpm docs            # the docs, at http://localhost:5180
+pnpm --filter @will/example-base-server dev   # the invoices API, at http://localhost:3100
+pnpm --filter @will/example-base-client dev   # its client, at http://localhost:5190
+pnpm --filter @will/example-warp-server dev   # the same on Warp, at http://localhost:3101
+pnpm --filter @will/example-warp-client dev   # its client, at http://localhost:5191
 pnpm reed dev        # browse the rules, where they apply and what they find
 pnpm run ci          # format, lint, typecheck, tests, rule tests and build
 ```

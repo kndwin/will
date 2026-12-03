@@ -5,10 +5,16 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
 
 ## Layout
 
-- `packages/*`: empty for now. Will is a design, and the docs describe the intended API.
+- `packages/core`: `@will/core`. `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`
+  declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
+  `will_events` and `will_reactions`.
+- `apps/example-base/{server,client}`: invoices on Will alone, with an HTTP API over SQLite and an effect-ui client.
+- `apps/example-warp/{server,client}`: the same module with Warp, which streams the invoices and Will's log as shapes.
+  It reuses `example-base/server`'s module and API.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
-- `+reed/`: the rules this repo is checked with.
+- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.command.ts`,
+  `x.command-handler.ts`, `x.projection.ts`, `x.reaction.ts`, `x.reaction-handler.ts` and `x.module.ts`.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 

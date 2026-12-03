@@ -10,6 +10,9 @@
     "./invoice-schema": "./src/feature/invoice/invoice.schema.ts",
     "./invoice-module": "./src/feature/invoice/invoice.module.ts",
     "./invoice-migration": "./src/feature/invoice/invoice.migration.ts",
+    "./todo-module": "./src/feature/todo/todo.module.ts",
+    "./todo-migration": "./src/feature/todo/todo.migration.ts",
+    "./todo-schema": "./src/feature/todo/todo.schema.ts",
     "./invoice-api": "./src/feature/invoice/invoice-api.make.ts",
     "./log-api": "./src/platform/api/log-api.make.ts"
   },

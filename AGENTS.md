@@ -9,6 +9,7 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
   declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`.
 - `apps/example-base/{server,client}`: invoices on Will alone, with an HTTP API over SQLite and an effect-ui client.
+  The server also has a todo module, run from its tests: a chain of reactions that ends in notifications.
 - `apps/example-warp/{server,client}`: the same module with Warp, which streams the invoices and Will's log as shapes.
   It reuses `example-base/server`'s module and API.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.

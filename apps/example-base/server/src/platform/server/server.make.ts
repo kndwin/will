@@ -7,6 +7,8 @@ import { WorkflowEngine } from "effect/workflow"
 import * as InvoiceApi from "../../feature/invoice/invoice-api.make.ts"
 import { CreateInvoicesMigration } from "../../feature/invoice/invoice.migration.ts"
 import { InvoiceModule } from "../../feature/invoice/invoice.module.ts"
+import { CreateTodosMigration } from "../../feature/todo/todo.migration.ts"
+import { TodoModule } from "../../feature/todo/todo.module.ts"
 import { AppApi } from "../api/app.http-api.ts"
 import * as LogApi from "../api/log-api.make.ts"
 
@@ -14,11 +16,12 @@ export const makeMigration = () =>
   Migrator.make<never>({})({
     loader: Migrator.fromRecord({
       "1_will": WillMigration,
-      "2_create_invoices": CreateInvoicesMigration
+      "2_create_invoices": CreateInvoicesMigration,
+      "3_create_todos": CreateTodosMigration
     })
   })
 
-export const makeWill = () => Will.layer([InvoiceModule]).pipe(Layer.provide(WorkflowEngine.layerMemory))
+export const makeWill = () => Will.layer([InvoiceModule, TodoModule]).pipe(Layer.provide(WorkflowEngine.layerMemory))
 
 export const make = () =>
   HttpApiBuilder.layer(AppApi).pipe(Layer.provide([InvoiceApi.make(), LogApi.make()]), Layer.provide(makeWill()))

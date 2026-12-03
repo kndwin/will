@@ -22,7 +22,7 @@ export const projectionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Projection.make takes an EventGroup and one SQL statement per event. A projection has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
+          text: "Projection.make takes a list of events and one SQL statement for each. A projection has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
         },
         { _tag: "Code", title: "invoice.projection.ts", code: projectionCode, language: "ts" }
       ]

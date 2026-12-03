@@ -1,37 +1,24 @@
-import type { Event, EventGroup } from "effect/eventlog"
+import type * as Event from "../../platform/event/event.make.ts"
 
-export interface Reaction<Tag extends string, On extends Event.Any, OnTag extends string, Events extends Event.Any> {
+export interface Reaction<Tag extends string, On extends Event.Any, Events extends Event.Any> {
   readonly tag: Tag
-  readonly on: EventGroup.EventGroup<On>
-  readonly onTag: OnTag
-  readonly events: EventGroup.EventGroup<Events>
+  readonly on: On
+  readonly events: ReadonlyArray<Events>
   readonly durable: boolean
 }
 
-export interface Any {
-  readonly tag: string
-  readonly on: EventGroup.EventGroup<any>
-  readonly onTag: string
-  readonly events: EventGroup.EventGroup<any>
-  readonly durable: boolean
-}
+export interface Any extends Reaction<string, Event.Any, Event.Any> {}
 
-export const make = <
-  const Tag extends string,
-  On extends Event.Any,
-  const OnTag extends Event.Tag<On>,
-  Events extends Event.Any
->(
+export const make = <const Tag extends string, On extends Event.Any, const Events extends ReadonlyArray<Event.Any>>(
   tag: Tag,
   options: {
-    readonly on: readonly [EventGroup.EventGroup<On>, OnTag]
-    readonly events: EventGroup.EventGroup<Events>
+    readonly on: On
+    readonly events: Events
     readonly durable?: boolean
   }
-): Reaction<Tag, On, OnTag, Events> => ({
+): Reaction<Tag, On, Events[number]> => ({
   tag,
-  on: options.on[0],
-  onTag: options.on[1],
+  on: options.on,
   events: options.events,
   durable: options.durable ?? false
 })

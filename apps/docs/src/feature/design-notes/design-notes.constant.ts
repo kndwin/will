@@ -16,7 +16,6 @@ export const designNotesPage: typeof PageSchema.Type = {
           _tag: "Table",
           columns: ["Piece", "From", "Used for"],
           rows: [
-            ["Event, EventGroup", "effect/eventlog", "Defining events: tag, payload and primary key."],
             ["SqlClient, Migrator", "effect/sql", "The log's own tables, and the transaction a command runs in."],
             ["Workflow, Activity", "effect/workflow", "Durable reactions."],
             ["Schema", "effect", "Every payload and error."]
@@ -63,7 +62,7 @@ export const designNotesPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Events are defined with Effect's EventGroup, but Will keeps its own log instead of Effect's EventJournal: three tables, will_commands, will_events and will_reactions, in the same database as the tables the events project to. That is what lets a command, its events and their rows commit in one transaction, and it means the log can be read, joined and synced like any other table."
+          text: "Will started on Effect's EventLog and moved off it. That log is built for local-first sync, where a journal converges later, and its events carry a result and an error, which makes them closer to commands than to facts. Will's events are its own, one value each, and its log is three tables, will_commands, will_events and will_reactions, in the same database as the tables the events project to. That is what lets a command, its events and their rows commit in one transaction, and it means the log can be read, joined and synced like any other table."
         }
       ]
     },

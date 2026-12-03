@@ -12,8 +12,7 @@
   <a href="https://will.kndwin.dev/guide/call-stacks">Call stacks</a>
 </p>
 
-Will builds on Effect's [`EventLog`](https://effect.website/docs/v4/api/effect/eventlog/Event) and adds two things to
-its events:
+Will is event sourcing for [Effect](https://effect.website) with two things around each event:
 
 - a **command**, which kicks off events. Every event is tied back to the command that began it.
 - a **reaction**, which triggers off an event and returns new events. It can be made durable, as a workflow with
@@ -30,34 +29,33 @@ conventions as code.
 ## Status
 
 Will is early. `@will/core` is in `packages/core` and runs the two example apps, but it is not published yet and its
-API can still change. Events are Effect's own, from `effect/eventlog`.
+API can still change.
 
 ## How it fits
 
 ```ts
-// the facts, as an Effect EventGroup
-export const InvoiceEvents = EventGroup.empty.add({
-  tag: "InvoicePaid",
-  primaryKey: (payload) => payload.invoiceId,
-  payload: Schema.Struct({ invoiceId: Schema.String, amount: Schema.Number })
+// a fact
+export const InvoicePaidEvent = Event.make("InvoicePaid", {
+  payload: { invoiceId: Schema.String, amount: Schema.Number },
+  key: (payload) => payload.invoiceId
 })
 
 // a command: read the tables, decide, return events
 export const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
-  events: InvoiceEvents,
+  events: [InvoicePaidEvent],
   error: InvoiceNotOpen
 })
 
 // a projection: the only thing an event does
-export const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
+export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
   InvoicePaid: ({ payload }) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
 }))
 
 // a reaction: after an event, side effects, then new events
 export const SendReceiptReaction = Reaction.make("SendReceipt", {
-  on: [InvoiceEvents, "InvoicePaid"],
-  events: ReceiptEvents,
+  on: InvoicePaidEvent,
+  events: [ReceiptSentEvent],
   durable: true
 })
 ```
@@ -77,13 +75,13 @@ coding agent writes more correct code by writing the correct call stack. See
 
 ## The pieces
 
-| piece      | what it does                                                                   | from              |
-| :--------- | :----------------------------------------------------------------------------- | :---------------- |
-| Event      | a fact, with a tag, a payload Schema and a primary key                         | `effect/eventlog` |
-| Command    | reads tables, decides, and returns events or fails                             | Will              |
-| Projection | writes an event into tables, in the transaction that appends it                | Will              |
-| Reaction   | runs after an event, does side effects, returns new events; optionally durable | Will              |
-| Module     | a named set of the four, in place of a repository and a service                | Will              |
+| piece      | what it does                                                                   |
+| :--------- | :----------------------------------------------------------------------------- |
+| Event      | a fact, with a tag, a payload Schema and a key                                 |
+| Command    | reads tables, decides, and returns events or fails                             |
+| Projection | writes an event into tables, in the transaction that appends it                |
+| Reaction   | runs after an event, does side effects, returns new events; optionally durable |
+| Module     | a named set of the four, in place of a repository and a service                |
 
 ## Apps
 

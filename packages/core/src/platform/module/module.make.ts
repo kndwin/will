@@ -31,13 +31,13 @@ export const makeGraph = (module: Module<any>) => ({
   name: module.name,
   commands: module.commands.map((handler) => ({
     tag: handler.command.tag,
-    events: Object.keys(handler.command.events.events)
+    events: handler.command.events.map((event) => event.tag)
   })),
   reactions: module.reactions.map((handler) => ({
     tag: handler.reaction.tag,
-    on: handler.reaction.onTag,
-    events: Object.keys(handler.reaction.events.events),
+    on: handler.reaction.on.tag,
+    events: handler.reaction.events.map((event) => event.tag),
     durable: handler.reaction.durable
   })),
-  projected: module.projections.flatMap((projection) => Object.keys(projection.handlers(undefined as any)))
+  projected: module.projections.flatMap((projection) => projection.events.map((event) => event.tag))
 })

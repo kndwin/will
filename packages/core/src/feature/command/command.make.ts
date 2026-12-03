@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import type { Event, EventGroup } from "effect/eventlog"
+import type * as Event from "../../platform/event/event.make.ts"
 
 export interface Command<
   Tag extends string,
@@ -9,30 +9,25 @@ export interface Command<
 > {
   readonly tag: Tag
   readonly payload: Payload
-  readonly events: EventGroup.EventGroup<Events>
+  readonly events: ReadonlyArray<Events>
   readonly error: Error
 }
 
-export interface Any {
-  readonly tag: string
-  readonly payload: Schema.Top
-  readonly events: EventGroup.EventGroup<any>
-  readonly error: Schema.Top
-}
+export interface Any extends Command<string, Schema.Top, Event.Any, Schema.Top> {}
 
 export const make = <
   const Tag extends string,
   Fields extends Schema.Struct.Fields,
-  Events extends Event.Any,
+  const Events extends ReadonlyArray<Event.Any>,
   Error extends Schema.Top = typeof Schema.Never
 >(
   tag: Tag,
   options: {
     readonly payload: Fields
-    readonly events: EventGroup.EventGroup<Events>
+    readonly events: Events
     readonly error?: Error
   }
-): Command<Tag, Schema.Struct<Fields>, Events, Error> => ({
+): Command<Tag, Schema.Struct<Fields>, Events[number], Error> => ({
   tag,
   payload: Schema.Struct(options.payload),
   events: options.events,

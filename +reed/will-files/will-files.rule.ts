@@ -18,7 +18,7 @@ export const WillFilesRule = Rule.make({
     table: {
       head: ["file", "what it holds", "exports"],
       rows: [
-        ["`*.event.ts`", "an `EventGroup` from `effect/eventlog`: the facts", "`…Events`"],
+        ["`*.event.ts`", "`Event.make`: a fact, with its payload and key", "`…Event`"],
         ["`*.command.ts`", "`Command.make`: a request, its payload and the events it may write", "`…Command`"],
         ["`*.command-handler.ts`", "`CommandHandler.make`: reads tables, decides, returns events", "`…CommandHandler`"],
         ["`*.projection.ts`", "`Projection.make`: the SQL each event runs against tables", "`…Projection`"],
@@ -37,13 +37,12 @@ export const WillFilesRule = Rule.make({
       RuleExample.make({
         file: "apps/x/server/src/feature/note/note.event.ts",
         code: `
+          import * as Event from "@will/core/event"
           import { Schema } from "effect"
-          import { EventGroup } from "effect/eventlog"
 
-          export const NoteEvents = EventGroup.empty.add({
-            tag: "NoteAdded",
-            primaryKey: (payload) => payload.id,
-            payload: Schema.Struct({ id: Schema.String })
+          export const NoteAddedEvent = Event.make("NoteAdded", {
+            payload: { id: Schema.String },
+            key: (payload) => payload.id
           })
         `
       }),

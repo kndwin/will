@@ -2,6 +2,7 @@ import { Cause, Clock, Context, Effect, FiberSet, Layer, Option, Schema } from "
 import { SqlClient, SqlError } from "effect/sql"
 import { Workflow, WorkflowEngine } from "effect/workflow"
 import type * as Command from "../../feature/command/command.make.ts"
+import type * as Event from "../event/event.make.ts"
 import type * as ReactionHandler from "../../feature/reaction/reaction-handler.make.ts"
 import { getGraphIssues } from "../../feature/call-stack/call-stack.pure.ts"
 import * as Module from "../module/module.make.ts"
@@ -67,36 +68,32 @@ export class Will extends Context.Service<
             return `${prefix}_${time}${count}${random}`
           })
 
-        const getSchema = (groups: ReadonlyArray<{ readonly events: Record<string, any> }>, tag: string) =>
-          groups.flatMap((group) => {
-            if (Object.hasOwn(group.events, tag)) {
-              return [group.events[tag]]
-            }
-            return []
-          })[0]
+        const getEvent = (events: ReadonlyArray<Event.Any>, tag: string) => events.find((event) => event.tag === tag)
 
         const append = (
-          group: { readonly events: Record<string, any> },
+          events: ReadonlyArray<Event.Any>,
           written: typeof WrittenEventSchema.Type,
           commandId: string,
           reactionId: string | null
         ) =>
           Effect.gen(function* () {
-            const event = getSchema([group], written._tag)
+            const event = getEvent(events, written._tag)
             if (event === undefined) {
               return yield* Effect.die(new Error(`${written._tag} is not an event this handler declared`))
             }
             const id = yield* nextId("evt")
             const createdAt = yield* Clock.currentTimeMillis
-            const encoded = yield* Schema.encodeUnknownEffect(event.payload as Schema.Codec<unknown>)(written.payload)
+            const encoded = yield* Schema.encodeUnknownEffect(event.payload as unknown as Schema.Codec<unknown>)(
+              written.payload
+            )
             yield* sql`
-              INSERT INTO will_events (id, tag, "primaryKey", payload, "commandId", "reactionId", "createdAt")
-              VALUES (${id}, ${written._tag}, ${event.primaryKey(written.payload)}, ${JSON.stringify(encoded)},
+              INSERT INTO will_events (id, tag, key, payload, "commandId", "reactionId", "createdAt")
+              VALUES (${id}, ${written._tag}, ${event.key(written.payload)}, ${JSON.stringify(encoded)},
                 ${commandId}, ${reactionId}, ${createdAt})`
             const projected = { id, commandId, payload: written.payload }
             for (const { projection, handlers } of projections) {
               const handler = handlers[written._tag]
-              if (handler !== undefined && Object.hasOwn(projection.events.events, written._tag)) {
+              if (handler !== undefined && projection.events.some((item) => item.tag === written._tag)) {
                 yield* handler(projected)
               }
             }
@@ -115,8 +112,7 @@ export class Will extends Context.Service<
 
         const runHandler = (handler: ReactionHandler.Any, cause: typeof AppendedEventSchema.Type) =>
           handler.handle({
-            cause: { id: cause.id, commandId: cause.commandId, tag: cause.tag, payload: cause.payload },
-            event: (tag, payload) => ({ _tag: tag, payload })
+            cause: { id: cause.id, commandId: cause.commandId, tag: cause.tag, payload: cause.payload }
           })
 
         const execute = (handler: ReactionHandler.Any, cause: typeof AppendedEventSchema.Type) => {
@@ -134,7 +130,7 @@ export class Will extends Context.Service<
               Effect.forEach(events, (event) =>
                 Effect.map(
                   Schema.decodeUnknownEffect(
-                    getSchema([handler.reaction.events], event._tag).payload as Schema.Codec<unknown>
+                    getEvent(handler.reaction.events, event._tag)?.payload as unknown as Schema.Codec<unknown>
                   )(event.payload),
                   (payload) => ({ _tag: event._tag, payload })
                 )
@@ -172,10 +168,7 @@ export class Will extends Context.Service<
           Effect.forEach(
             appended.flatMap((record) =>
               reactions
-                .filter(
-                  (handler) =>
-                    handler.reaction.onTag === record.tag && Object.hasOwn(handler.reaction.on.events, record.tag)
-                )
+                .filter((handler) => handler.reaction.on.tag === record.tag)
                 .map((handler) => FiberSet.run(fibers, react(handler, record)))
             ),
             (run) => run,
@@ -186,10 +179,9 @@ export class Will extends Context.Service<
           Effect.gen(function* () {
             const rows = yield* sql`SELECT * FROM will_events WHERE id = ${eventId}`
             const row = yield* Schema.decodeUnknownEffect(EventRowSchema)(rows[0])
-            const event = getSchema([handler.reaction.on], row.tag)
-            const payload = yield* Schema.decodeUnknownEffect(event.payload as Schema.Codec<unknown>)(
-              JSON.parse(row.payload)
-            )
+            const payload = yield* Schema.decodeUnknownEffect(
+              handler.reaction.on.payload as unknown as Schema.Codec<unknown>
+            )(JSON.parse(row.payload))
             return {
               id: row.id,
               tag: row.tag,
@@ -230,7 +222,7 @@ export class Will extends Context.Service<
                 return yield* Effect.forEach(events, (event) =>
                   Effect.map(
                     Schema.encodeUnknownEffect(
-                      getSchema([handler.reaction.events], event._tag).payload as Schema.Codec<unknown>
+                      getEvent(handler.reaction.events, event._tag)?.payload as unknown as Schema.Codec<unknown>
                     )(event.payload),
                     (payload) => ({ _tag: event._tag, payload })
                   )
@@ -255,10 +247,7 @@ export class Will extends Context.Service<
               const appended = yield* sql
                 .withTransaction(
                   Effect.gen(function* () {
-                    const written = yield* Effect.provideContext(
-                      handler.handle({ payload, event: (tag, value) => ({ _tag: tag, payload: value }) }),
-                      context
-                    )
+                    const written = yield* Effect.provideContext(handler.handle({ payload }), context)
                     const encoded = yield* Effect.orDie(
                       Schema.encodeUnknownEffect(command.payload as Schema.Codec<unknown>)(payload)
                     )

@@ -10,7 +10,7 @@ export const CommandRowSchema = Schema.Struct({
 export const EventRowSchema = Schema.Struct({
   id: Schema.String,
   tag: Schema.String,
-  primaryKey: Schema.String,
+  key: Schema.String,
   payload: Schema.String,
   commandId: Schema.String,
   reactionId: Schema.NullOr(Schema.String),

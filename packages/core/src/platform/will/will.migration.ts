@@ -14,7 +14,7 @@ export const WillMigration = Effect.gen(function* () {
     CREATE TABLE will_events (
       id text PRIMARY KEY,
       tag text NOT NULL,
-      "primaryKey" text NOT NULL,
+      key text NOT NULL,
       payload text NOT NULL,
       "commandId" text NOT NULL REFERENCES will_commands (id),
       "reactionId" text,

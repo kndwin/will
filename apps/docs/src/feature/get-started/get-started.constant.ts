@@ -32,7 +32,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Start with the events: the facts the module records. They are an EventGroup from effect/eventlog, unchanged. Each has a tag, a payload Schema and a primary key."
+          text: "Start with the events: the facts the module records. Each is made with Event.make and has a tag, a payload Schema and a key."
         },
         { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" }
       ]

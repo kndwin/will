@@ -2,7 +2,7 @@
   "name": "@will/core",
   "version": "0.0.0",
   "private": true,
-  "description": "Will's core: commands, projections, reactions and modules over Effect's events, and the runtime that appends events and projects them in one transaction.",
+  "description": "Will's core: commands, projections, reactions and modules with their events, and the runtime that appends events and projects them in one transaction.",
   "homepage": "https://will.kndwin.dev",
   "license": "MIT",
   "repository": {
@@ -12,6 +12,7 @@
   },
   "type": "module",
   "exports": {
+    "./event": "./src/platform/event/event.make.ts",
     "./command": "./src/feature/command/command.make.ts",
     "./command-handler": "./src/feature/command/command-handler.make.ts",
     "./projection": "./src/feature/projection/projection.make.ts",

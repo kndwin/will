@@ -1,31 +1,24 @@
-export const eventCode = `import { Schema } from "effect"
-import { EventGroup } from "effect/eventlog"
+export const eventCode = `import * as Event from "@will/core/event"
+import { Schema } from "effect"
 
-export const InvoiceEvents = EventGroup.empty
-  .add({
-    tag: "InvoiceIssued",
-    primaryKey: (payload) => payload.invoiceId,
-    payload: Schema.Struct({
-      invoiceId: Schema.String,
-      customer: Schema.String,
-      total: Schema.Number
-    })
-  })
-  .add({
-    tag: "InvoicePaid",
-    primaryKey: (payload) => payload.invoiceId,
-    payload: Schema.Struct({ invoiceId: Schema.String, amount: Schema.Number })
-  })
+export const InvoiceIssuedEvent = Event.make("InvoiceIssued", {
+  payload: { invoiceId: Schema.String, customer: Schema.String, total: Schema.Number },
+  key: (payload) => payload.invoiceId
+})
 
-export const ReceiptEvents = EventGroup.empty.add({
-  tag: "ReceiptSent",
-  primaryKey: (payload) => payload.invoiceId,
-  payload: Schema.Struct({ invoiceId: Schema.String })
+export const InvoicePaidEvent = Event.make("InvoicePaid", {
+  payload: { invoiceId: Schema.String, amount: Schema.Number },
+  key: (payload) => payload.invoiceId
+})
+
+export const ReceiptSentEvent = Event.make("ReceiptSent", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
 })`
 
 export const commandCode = `import * as Command from "@will/core/command"
 import { Schema } from "effect"
-import { InvoiceEvents } from "./invoice.event.ts"
+import { InvoicePaidEvent } from "./invoice.event.ts"
 
 export class InvoiceNotOpen extends Schema.TaggedError<InvoiceNotOpen>()("InvoiceNotOpen", {
   invoiceId: Schema.String
@@ -37,7 +30,7 @@ export const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
 
   // the only events this command may write
-  events: InvoiceEvents,
+  events: [InvoicePaidEvent],
 
   error: InvoiceNotOpen
 })`
@@ -46,8 +39,9 @@ export const commandHandlerCode = `import * as CommandHandler from "@will/core/c
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { InvoiceNotOpen, PayInvoiceCommand } from "./invoice.command.ts"
+import { InvoicePaidEvent } from "./invoice.event.ts"
 
-export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload, event }) =>
+export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
 
@@ -62,14 +56,14 @@ export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, (
     }
 
     // a command answers with events, never with a write
-    return [event("InvoicePaid", { invoiceId: payload.invoiceId, amount: invoice.total })]
+    return [InvoicePaidEvent.make({ invoiceId: payload.invoiceId, amount: invoice.total })]
   })
 )`
 
 export const projectionCode = `import * as Projection from "@will/core/projection"
-import { InvoiceEvents, ReceiptEvents } from "./invoice.event.ts"
+import { InvoiceIssuedEvent, InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
 
-export const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
+export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], (sql) => ({
 
   InvoiceIssued: ({ payload }) => sql\`
     INSERT INTO invoices (id, customer, total, status, receipt)
@@ -81,7 +75,7 @@ export const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
   \`
 }))
 
-export const ReceiptProjection = Projection.make(ReceiptEvents, (sql) => ({
+export const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
 
   ReceiptSent: ({ payload }) => sql\`
     UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
@@ -89,15 +83,15 @@ export const ReceiptProjection = Projection.make(ReceiptEvents, (sql) => ({
 }))`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
-import { InvoiceEvents, ReceiptEvents } from "./invoice.event.ts"
+import { InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
 
 export const SendReceiptReaction = Reaction.make("SendReceipt", {
 
   // the event it runs after
-  on: [InvoiceEvents, "InvoicePaid"],
+  on: InvoicePaidEvent,
 
   // the only events it may return
-  events: ReceiptEvents,
+  events: [ReceiptSentEvent],
 
   // run it as a workflow, so a crash resumes it
   durable: true
@@ -106,10 +100,11 @@ export const SendReceiptReaction = Reaction.make("SendReceipt", {
 export const reactionHandlerCode = `import * as ReactionHandler from "@will/core/reaction-handler"
 import { Effect } from "effect"
 import { Activity } from "effect/workflow"
+import { ReceiptSentEvent } from "./invoice.event.ts"
 import { SendReceiptReaction } from "./invoice.reaction.ts"
 import { Mailer } from "./mailer.service.ts"
 
-export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause, event }) =>
+export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
   Effect.gen(function* () {
     const mailer = yield* Mailer
 
@@ -119,7 +114,7 @@ export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReacti
       execute: mailer.sendReceipt(cause.payload.invoiceId)
     })
 
-    return [event("ReceiptSent", { invoiceId: cause.payload.invoiceId })]
+    return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
   })
 )`
 
@@ -155,4 +150,4 @@ export const callStackCode = `PayInvoice                       command
       └─ ReceiptSent             event     → invoices`
 
 export const statusText =
-  "Will is early. @will/core is in the repository and runs the two example apps, but it is not published yet and its API can still change. Events are Effect's own, from effect/eventlog."
+  "Will is early. @will/core is in the repository and runs the two example apps, but it is not published yet and its API can still change. Events are Will's own: a tag, a payload and a key."

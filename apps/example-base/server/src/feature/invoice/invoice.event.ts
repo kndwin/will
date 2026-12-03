@@ -1,20 +1,17 @@
+import * as Event from "@will/core/event"
 import { Schema } from "effect"
-import { EventGroup } from "effect/eventlog"
 
-export const InvoiceEvents = EventGroup.empty
-  .add({
-    tag: "InvoiceIssued",
-    primaryKey: (payload) => payload.invoiceId,
-    payload: Schema.Struct({ invoiceId: Schema.String, customer: Schema.String, total: Schema.Number })
-  })
-  .add({
-    tag: "InvoicePaid",
-    primaryKey: (payload) => payload.invoiceId,
-    payload: Schema.Struct({ invoiceId: Schema.String, amount: Schema.Number })
-  })
+export const InvoiceIssuedEvent = Event.make("InvoiceIssued", {
+  payload: { invoiceId: Schema.String, customer: Schema.String, total: Schema.Number },
+  key: (payload) => payload.invoiceId
+})
 
-export const ReceiptEvents = EventGroup.empty.add({
-  tag: "ReceiptSent",
-  primaryKey: (payload) => payload.invoiceId,
-  payload: Schema.Struct({ invoiceId: Schema.String })
+export const InvoicePaidEvent = Event.make("InvoicePaid", {
+  payload: { invoiceId: Schema.String, amount: Schema.Number },
+  key: (payload) => payload.invoiceId
+})
+
+export const ReceiptSentEvent = Event.make("ReceiptSent", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
 })

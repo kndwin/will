@@ -10,7 +10,7 @@ const log = {
     {
       id: "evt_1",
       tag: "InvoiceIssued",
-      primaryKey: "a",
+      key: "a",
       payload: "{}",
       commandId: "cmd_1",
       reactionId: null,
@@ -19,7 +19,7 @@ const log = {
     {
       id: "evt_2",
       tag: "InvoicePaid",
-      primaryKey: "a",
+      key: "a",
       payload: "{}",
       commandId: "cmd_2",
       reactionId: null,

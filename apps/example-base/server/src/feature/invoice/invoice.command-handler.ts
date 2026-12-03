@@ -2,9 +2,10 @@ import * as CommandHandler from "@will/core/command-handler"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "./invoice.command.ts"
+import { InvoiceIssuedEvent, InvoicePaidEvent } from "./invoice.event.ts"
 import { InvoiceNotOpen, InvoiceRejected } from "./invoice.schema.ts"
 
-export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload, event }) =>
+export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const customer = payload.customer.trim()
@@ -18,11 +19,11 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
     if (existing.length > 0) {
       return yield* new InvoiceRejected({ reason: `${payload.invoiceId} already exists.` })
     }
-    return [event("InvoiceIssued", { invoiceId: payload.invoiceId, customer, total: payload.total })]
+    return [InvoiceIssuedEvent.make({ invoiceId: payload.invoiceId, customer, total: payload.total })]
   })
 )
 
-export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload, event }) =>
+export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const rows = yield* Effect.orDie(
@@ -33,6 +34,6 @@ export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, (
     if (invoice === undefined) {
       return yield* new InvoiceNotOpen({ invoiceId: payload.invoiceId })
     }
-    return [event("InvoicePaid", { invoiceId: payload.invoiceId, amount: invoice.total })]
+    return [InvoicePaidEvent.make({ invoiceId: payload.invoiceId, amount: invoice.total })]
   })
 )

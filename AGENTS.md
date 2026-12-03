@@ -1,11 +1,11 @@
 # Will
 
-Will is commands, events and reactions for Effect: event sourcing on Effect's EventLog that stays strongly consistent.
+Will is commands, events and reactions for Effect: event sourcing that stays strongly consistent.
 It sits beside Weft, Warp and Reed, which share its tooling, conventions and docs layout.
 
 ## Layout
 
-- `packages/core`: `@will/core`. `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`
+- `packages/core`: `@will/core`. `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`
   declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`.
 - `apps/example-base/{server,client}`: invoices on Will alone, with an HTTP API over SQLite and an effect-ui client.

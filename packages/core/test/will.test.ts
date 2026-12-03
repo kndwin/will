@@ -1,12 +1,12 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Exit, Layer, Schema } from "effect"
-import { EventGroup } from "effect/eventlog"
 import { SqlClient } from "effect/sql"
 import { Activity, WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
 import * as CommandHandler from "../src/feature/command/command-handler.make.ts"
 import * as Command from "../src/feature/command/command.make.ts"
+import * as Event from "../src/platform/event/event.make.ts"
 import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as ReactionHandler from "../src/feature/reaction/reaction-handler.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
@@ -16,40 +16,37 @@ import { Will } from "../src/platform/will/will.service.ts"
 
 class InvoiceNotOpen extends Schema.TaggedError<InvoiceNotOpen>()("InvoiceNotOpen", { invoiceId: Schema.String }) {}
 
-const InvoiceEvents = EventGroup.empty
-  .add({
-    tag: "InvoiceIssued",
-    primaryKey: (payload) => payload.invoiceId,
-    payload: Schema.Struct({ invoiceId: Schema.String, total: Schema.Number })
-  })
-  .add({
-    tag: "InvoicePaid",
-    primaryKey: (payload) => payload.invoiceId,
-    payload: Schema.Struct({ invoiceId: Schema.String, amount: Schema.Number })
-  })
+const InvoiceIssuedEvent = Event.make("InvoiceIssued", {
+  payload: { invoiceId: Schema.String, total: Schema.Number },
+  key: (payload) => payload.invoiceId
+})
 
-const ReceiptEvents = EventGroup.empty.add({
-  tag: "ReceiptSent",
-  primaryKey: (payload) => payload.invoiceId,
-  payload: Schema.Struct({ invoiceId: Schema.String })
+const InvoicePaidEvent = Event.make("InvoicePaid", {
+  payload: { invoiceId: Schema.String, amount: Schema.Number },
+  key: (payload) => payload.invoiceId
+})
+
+const ReceiptSentEvent = Event.make("ReceiptSent", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
 })
 
 const IssueInvoiceCommand = Command.make("IssueInvoice", {
   payload: { invoiceId: Schema.String, total: Schema.Number },
-  events: InvoiceEvents
+  events: [InvoiceIssuedEvent]
 })
 
 const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
-  events: InvoiceEvents,
+  events: [InvoicePaidEvent],
   error: InvoiceNotOpen
 })
 
-const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload, event }) =>
-  Effect.succeed([event("InvoiceIssued", payload)])
+const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
+  Effect.succeed([InvoiceIssuedEvent.make(payload)])
 )
 
-const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload, event }) =>
+const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const rows = yield* Effect.orDie(
@@ -59,17 +56,17 @@ const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ paylo
     if (invoice === undefined) {
       return yield* new InvoiceNotOpen({ invoiceId: payload.invoiceId })
     }
-    return [event("InvoicePaid", { invoiceId: payload.invoiceId, amount: invoice.total })]
+    return [InvoicePaidEvent.make({ invoiceId: payload.invoiceId, amount: invoice.total })]
   })
 )
 
-const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
+const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], (sql) => ({
   InvoiceIssued: ({ payload }) =>
     sql`INSERT INTO invoices (id, total, status) VALUES (${payload.invoiceId}, ${payload.total}, 'open')`,
   InvoicePaid: ({ payload }) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
 }))
 
-const ReceiptProjection = Projection.make(ReceiptEvents, (sql) => ({
+const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
   ReceiptSent: ({ payload }) => sql`INSERT INTO receipts (invoice_id) VALUES (${payload.invoiceId})`
 }))
 
@@ -77,11 +74,11 @@ const sent: Array<string> = []
 
 const makeModule = (durable: boolean) => {
   const SendReceiptReaction = Reaction.make("SendReceipt", {
-    on: [InvoiceEvents, "InvoicePaid"],
-    events: ReceiptEvents,
+    on: InvoicePaidEvent,
+    events: [ReceiptSentEvent],
     durable
   })
-  const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause, event }) =>
+  const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
     Effect.gen(function* () {
       const send = Effect.sync(() => {
         sent.push(cause.payload.invoiceId)
@@ -91,7 +88,7 @@ const makeModule = (durable: boolean) => {
       } else {
         yield* send
       }
-      return [event("ReceiptSent", { invoiceId: cause.payload.invoiceId })]
+      return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
     })
   )
   return Module.make("invoice", {
@@ -215,7 +212,6 @@ describe("Module.makeGraph", () => {
       stacks[1],
       [
         "PayInvoice                       command",
-        "└─ InvoiceIssued                 event     projected",
         "└─ InvoicePaid                   event     projected",
         "   └─ SendReceipt                reaction  durable",
         "      └─ ReceiptSent             event     projected"

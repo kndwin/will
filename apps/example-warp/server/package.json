@@ -1,0 +1,29 @@
+{
+  "name": "@will/example-warp-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The invoices example with Warp: the same Will module, with the tables it projects to and its event log served as live shapes.",
+  "type": "module",
+  "exports": {
+    "./app-http-api": "./src/platform/api/app.http-api.ts",
+    "./invoice-shape": "./src/feature/invoice/invoice.shape.ts",
+    "./log-shape": "./src/feature/log/log.shape.ts"
+  },
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/sql-sqlite-node": "4.2.0",
+    "@warp/schema": "github:kndwin/warp#db2130de43136193d13c82fb7fe619d237da6eb2&path:/packages/schema",
+    "@warp/server": "github:kndwin/warp#db2130de43136193d13c82fb7fe619d237da6eb2&path:/packages/server",
+    "@will/core": "workspace:*",
+    "@will/example-base-server": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "vitest": "5.1.2"
+  }
+}

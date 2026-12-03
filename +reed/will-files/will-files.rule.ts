@@ -1,0 +1,68 @@
+import * as Rule from "@kndwin/reed/Rule"
+import * as RuleDescription from "@kndwin/reed/RuleDescription"
+import * as RuleExample from "@kndwin/reed/RuleExample"
+import { CommandHandlerFileKind } from "./command-handler.rule-file-kind.ts"
+import { EventFileKind } from "./event.rule-file-kind.ts"
+import { ModuleFileKind } from "./module.rule-file-kind.ts"
+import { ProjectionFileKind } from "./projection.rule-file-kind.ts"
+import { ReactionHandlerFileKind } from "./reaction-handler.rule-file-kind.ts"
+import { ReactionFileKind } from "./reaction.rule-file-kind.ts"
+
+export const WillFilesRule = Rule.make({
+  id: "will-files",
+  description: RuleDescription.make({
+    title: "Will files",
+    category: "Server",
+    summary:
+      "A Will module is written as one file per part: its events, its commands and their handlers, its projections, its reactions and their handlers, and the module that collects them. It takes the place of a repository and a service.",
+    table: {
+      head: ["file", "what it holds", "exports"],
+      rows: [
+        ["`*.event.ts`", "an `EventGroup` from `effect/eventlog`: the facts", "`…Events`"],
+        ["`*.command.ts`", "`Command.make`: a request, its payload and the events it may write", "`…Command`"],
+        ["`*.command-handler.ts`", "`CommandHandler.make`: reads tables, decides, returns events", "`…CommandHandler`"],
+        ["`*.projection.ts`", "`Projection.make`: the SQL each event runs against tables", "`…Projection`"],
+        ["`*.reaction.ts`", "`Reaction.make`: the event it runs after and the events it may return", "`…Reaction`"],
+        ["`*.reaction-handler.ts`", "`ReactionHandler.make`: side effects, then new events", "`…ReactionHandler`"],
+        ["`*.module.ts`", "`Module.make`: the handlers and projections under one name", "`…Module`"]
+      ]
+    },
+    points: [
+      "A command and a reaction are declared apart from their handlers, so a client can import the declaration without the server code behind it.",
+      "A command handler never writes a table and a projection never does anything else. Side effects go in a reaction handler.",
+      "A `*.command.ts` is also where effect-ui's Commands live (`component-parts`): both are made with `Command.make` and named `…Command`.",
+      "They are data modules, so `pure-files` applies: nothing runs at import time."
+    ],
+    examples: [
+      RuleExample.make({
+        file: "apps/x/server/src/feature/note/note.event.ts",
+        code: `
+          import { Schema } from "effect"
+          import { EventGroup } from "effect/eventlog"
+
+          export const NoteEvents = EventGroup.empty.add({
+            tag: "NoteAdded",
+            primaryKey: (payload) => payload.id,
+            payload: Schema.Struct({ id: Schema.String })
+          })
+        `
+      }),
+      RuleExample.make({
+        file: "apps/x/server/src/feature/note/note.module.ts",
+        code: `
+          import * as Module from "@will/core/module"
+
+          export const NoteModule = Module.make("note", { commands: [], projections: [], reactions: [] })
+        `
+      })
+    ]
+  }),
+  fileKinds: [
+    EventFileKind,
+    CommandHandlerFileKind,
+    ProjectionFileKind,
+    ReactionFileKind,
+    ReactionHandlerFileKind,
+    ModuleFileKind
+  ]
+})

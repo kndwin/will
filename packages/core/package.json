@@ -1,0 +1,38 @@
+{
+  "name": "@will/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Will's core: commands, projections, reactions and modules over Effect's events, and the runtime that appends events and projects them in one transaction.",
+  "homepage": "https://will.kndwin.dev",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kndwin/will.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "exports": {
+    "./command": "./src/feature/command/command.make.ts",
+    "./command-handler": "./src/feature/command/command-handler.make.ts",
+    "./projection": "./src/feature/projection/projection.make.ts",
+    "./reaction": "./src/feature/reaction/reaction.make.ts",
+    "./reaction-handler": "./src/feature/reaction/reaction-handler.make.ts",
+    "./call-stack": "./src/feature/call-stack/call-stack.pure.ts",
+    "./call-stack-schema": "./src/feature/call-stack/call-stack.schema.ts",
+    "./module": "./src/platform/module/module.make.ts",
+    "./will": "./src/platform/will/will.service.ts",
+    "./will-schema": "./src/platform/will/will.schema.ts",
+    "./will-migration": "./src/platform/will/will.migration.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/sql-sqlite-node": "4.2.0",
+    "@effect/vitest": "4.2.0",
+    "vitest": "5.1.2"
+  }
+}

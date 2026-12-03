@@ -1,0 +1,30 @@
+{
+  "name": "@will/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Will's docs site: an effect-ui app styled with weft, introducing commands, events, projections and reactions.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "build": "vite build",
+    "preview": "vite preview --port 5180",
+    "deploy": "bun alchemy deploy --stage prod --yes",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4",
+    "@weft/design-system": "https://pkg.pr.new/kndwin/weft/@weft/design-system@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "@weft/engine-html-css": "https://pkg.pr.new/kndwin/weft/@weft/engine-html-css@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@effect/vitest": "4.2.0",
+    "@weft/cli": "https://pkg.pr.new/kndwin/weft/@weft/cli@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "@weft/vite": "https://pkg.pr.new/kndwin/weft/@weft/vite@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "alchemy": "2.0.0-beta.87",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

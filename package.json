@@ -1,0 +1,38 @@
+{
+  "name": "will",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun --bun x tsc -p tsconfig.json",
+    "reed": "bun node_modules/@kndwin/reed/bin/reed.ts",
+    "lint": "bun --bun x oxlint --disable-nested-config -c oxlint.config.ts && pnpm reed check",
+    "fmt": "bun --bun x oxfmt",
+    "fmt:check": "bun --bun x oxfmt --check",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "test:rules": "pnpm reed test",
+    "test:tools": "bun --bun x vitest run --config tools/lint/vitest.config.ts",
+    "ci": "pnpm fmt:check && pnpm lint && pnpm check && pnpm test && pnpm test:rules && pnpm test:tools && pnpm build",
+    "prepare": "git config core.hooksPath .githooks",
+    "docs": "pnpm --filter @will/docs dev",
+    "build": "pnpm -r --if-present build"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/platform-bun": "4.2.0",
+    "@effect/vitest": "4.2.0",
+    "@kndwin/reed": "github:kndwin/reed#4646adb0b53db9a073b8e1363a3cb5f7bbf7e131&path:/packages/reed",
+    "@types/node": "^22.20.7",
+    "@types/picomatch": "^4.0.3",
+    "bun": "1.4.5",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.96.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

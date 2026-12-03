@@ -1,0 +1,29 @@
+name: "ci: pr title"
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: "ci: conventional pr title"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: "lint: pr title"
+        run: pnpm exec bun tools/lint/src/feature/commit/commit.build.ts
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}

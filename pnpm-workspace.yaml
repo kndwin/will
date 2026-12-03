@@ -1,0 +1,63 @@
+packages:
+  - packages/*
+  - apps/docs
+
+blockExoticSubdeps: false
+
+allowBuilds:
+  bun: true
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+  workerd: false
+
+overrides:
+  "@effect/platform-node@4.0.0>@effect/platform-node-shared": 4.0.0
+
+minimumReleaseAgeExclude:
+  - "@oxc-parser/binding-android-arm-eabi@0.161.0"
+  - "@oxc-parser/binding-android-arm64@0.161.0"
+  - "@oxc-parser/binding-darwin-arm64@0.161.0"
+  - "@oxc-parser/binding-darwin-x64@0.161.0"
+  - "@oxc-parser/binding-freebsd-x64@0.161.0"
+  - "@oxc-parser/binding-linux-arm-gnueabihf@0.161.0"
+  - "@oxc-parser/binding-linux-arm-musleabihf@0.161.0"
+  - "@oxc-parser/binding-linux-arm64-gnu@0.161.0"
+  - "@oxc-parser/binding-linux-arm64-musl@0.161.0"
+  - "@oxc-parser/binding-linux-ppc64-gnu@0.161.0"
+  - "@oxc-parser/binding-linux-riscv64-gnu@0.161.0"
+  - "@oxc-parser/binding-linux-riscv64-musl@0.161.0"
+  - "@oxc-parser/binding-linux-s390x-gnu@0.161.0"
+  - "@oxc-parser/binding-linux-x64-gnu@0.161.0"
+  - "@oxc-parser/binding-linux-x64-musl@0.161.0"
+  - "@oxc-parser/binding-openharmony-arm64@0.161.0"
+  - "@oxc-parser/binding-win32-arm64-msvc@0.161.0"
+  - "@oxc-parser/binding-win32-ia32-msvc@0.161.0"
+  - "@oxc-parser/binding-win32-x64-msvc@0.161.0"
+  - "@oxc-project/types@0.161.0"
+  - oxc-parser@0.161.0
+  - "@oxlint/binding-android-arm-eabi@1.96.0"
+  - "@oxlint/binding-android-arm64@1.96.0"
+  - "@oxlint/binding-darwin-arm64@1.96.0"
+  - "@oxlint/binding-darwin-x64@1.96.0"
+  - "@oxlint/binding-freebsd-x64@1.96.0"
+  - "@oxlint/binding-linux-arm-gnueabihf@1.96.0"
+  - "@oxlint/binding-linux-arm-musleabihf@1.96.0"
+  - "@oxlint/binding-linux-arm64-gnu@1.96.0"
+  - "@oxlint/binding-linux-arm64-musl@1.96.0"
+  - "@oxlint/binding-linux-ppc64-gnu@1.96.0"
+  - "@oxlint/binding-linux-riscv64-gnu@1.96.0"
+  - "@oxlint/binding-linux-riscv64-musl@1.96.0"
+  - "@oxlint/binding-linux-s390x-gnu@1.96.0"
+  - "@oxlint/binding-linux-x64-gnu@1.96.0"
+  - "@oxlint/binding-linux-x64-musl@1.96.0"
+  - "@oxlint/binding-openharmony-arm64@1.96.0"
+  - "@oxlint/binding-win32-arm64-msvc@1.96.0"
+  - "@oxlint/binding-win32-ia32-msvc@1.96.0"
+  - "@oxlint/binding-win32-x64-msvc@1.96.0"
+  - oxlint@1.96.0
+  - "@effect/platform-bun@4.2.0"
+  - "@effect/platform-node-shared@4.2.0"
+  - "@effect/platform-node@4.2.0"
+  - "@effect/vitest@4.2.0"
+  - effect@4.2.0

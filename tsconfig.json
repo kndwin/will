@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "packages/*/vitest.config.ts",
+    "apps/docs/src",
+    "apps/docs/test",
+    "apps/docs/vitest.config.ts",
+    "apps/docs/vite.config.ts",
+    "apps/docs/weft.config.ts",
+    "tools",
+    "+reed/**/*.ts",
+    "reed.config.ts",
+    "oxlint.config.ts"
+  ]
+}

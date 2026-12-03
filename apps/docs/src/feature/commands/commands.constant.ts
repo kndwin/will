@@ -1,0 +1,71 @@
+import type { PageSchema } from "../../platform/content/content.schema.ts"
+import { commandCode } from "../../platform/example/example.constant.ts"
+
+const record = `{
+  "id": "cmd_01J9…",
+  "tag": "PayInvoice",
+  "payload": { "invoiceId": "inv_42" },
+  "result": "ok",
+  "events": ["evt_01J9…"]
+}`
+
+export const commandsPage: typeof PageSchema.Type = {
+  title: "Commands",
+  summary:
+    "A command is a request to change something. It is the only thing that starts work in Will, and every event traces back to one.",
+  sections: [
+    {
+      heading: "What a command is",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Effect's EventLog lets anything write an event. Will adds one rule in front of it: an event is written because a command ran. Command.make declares the request, with its payload, the events it may write and the errors it may fail with. Command.handler decides."
+        },
+        { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" }
+      ]
+    },
+    {
+      heading: "What a handler may do",
+      blocks: [
+        {
+          _tag: "Table",
+          columns: ["It may", "It may not"],
+          rows: [
+            [
+              "Read any table. They are current, because projections commit with the events.",
+              "Write a table. Only a projection does."
+            ],
+            [
+              "Fail with one of its declared errors, which writes nothing.",
+              "Call an outside service. That is a reaction's work."
+            ],
+            ["Return one or more of the events it declared.", "Return an event from a group it didn't declare."]
+          ]
+        },
+        {
+          _tag: "Text",
+          text: "That leaves a handler as a decision: given this request and the state of the tables, which facts are now true? It is the part of a service method that was always the business logic."
+        }
+      ]
+    },
+    {
+      heading: "One command, one transaction",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Running a command reads, decides, appends the returned events and applies their projections inside one database transaction. Either all of it commits or none of it does, and when the call returns, the tables already show the result."
+        }
+      ]
+    },
+    {
+      heading: "Every event has a command",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Each run of a command is recorded with an id, and each event it writes carries that id. Events returned by a reaction carry it too, along with the event that caused the reaction. So any row in the log can be followed back to the one request that began it."
+        },
+        { _tag: "Code", title: "a recorded command", code: record, language: "plain" }
+      ]
+    }
+  ]
+}

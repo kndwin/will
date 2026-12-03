@@ -1,0 +1,122 @@
+<p align="center">
+  <img src="tools/assets/logo.svg" alt="" width="96" height="96" />
+</p>
+
+<h1 align="center">Will</h1>
+
+<p align="center">
+  Commands, events and reactions for Effect: event sourcing that stays strongly consistent.
+  <br />
+  <a href="https://will.kndwin.dev"><strong>Docs</strong></a> ·
+  <a href="https://will.kndwin.dev/guide/get-started">Get started</a> ·
+  <a href="https://will.kndwin.dev/guide/call-stacks">Call stacks</a>
+</p>
+
+Will builds on Effect's [`EventLog`](https://effect.website/docs/v4/api/effect/eventlog/Event) and adds two things to
+its events:
+
+- a **command**, which kicks off events. Every event is tied back to the command that began it.
+- a **reaction**, which triggers off an event and returns new events. It can be made durable, as a workflow with
+  activities.
+
+A module writes commands and events where it used to write a repository and a service. Events only project to tables,
+so a command's events and the rows they write commit in one transaction: this is event sourcing, and a read after a
+write still sees it.
+
+Will sits beside [Weft](https://github.com/kndwin/weft), a themeable design system,
+[Warp](https://github.com/kndwin/warp), an Effect-native sync engine, and [Reed](https://github.com/kndwin/reed),
+conventions as code.
+
+## Status
+
+Will is a design, not a package yet. Nothing is published, and the code below and in the docs is the API as it is
+meant to read, which can still change. Events are the real thing: they are Effect's own, from `effect/eventlog`.
+
+## How it fits
+
+```ts
+// the facts, as an Effect EventGroup
+export const InvoiceEvents = EventGroup.empty.add({
+  tag: "InvoicePaid",
+  primaryKey: (payload) => payload.invoiceId,
+  payload: Schema.Struct({ invoiceId: Schema.String, amount: Schema.Number })
+})
+
+// a command: read the tables, decide, return events
+export const PayInvoice = Command.make("PayInvoice", {
+  payload: { invoiceId: Schema.String },
+  events: InvoiceEvents,
+  error: InvoiceNotOpen
+})
+
+// a projection: the only thing an event does
+export const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
+  InvoicePaid: ({ payload }) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
+}))
+
+// a reaction: after an event, side effects, then new events
+export const SendReceipt = Reaction.make("SendReceipt", {
+  on: [InvoiceEvents, "InvoicePaid"],
+  events: ReceiptEvents,
+  durable: true
+})
+```
+
+Together they declare a call stack, and every recorded event carries the command it came from:
+
+```text
+PayInvoice                       command
+└─ InvoicePaid                   event     → invoices
+   └─ SendReceipt                reaction  durable
+      └─ ReceiptSent             event     → receipts
+```
+
+That is the point of the design. A feature becomes one tree to get right, with one small job at each node, so a
+coding agent writes more correct code by writing the correct call stack. See
+[Call stacks](https://will.kndwin.dev/guide/call-stacks).
+
+## The pieces
+
+| piece      | what it does                                                                   | from              |
+| :--------- | :----------------------------------------------------------------------------- | :---------------- |
+| Event      | a fact, with a tag, a payload Schema and a primary key                         | `effect/eventlog` |
+| Command    | reads tables, decides, and returns events or fails                             | Will              |
+| Projection | writes an event into tables, in the transaction that appends it                | Will              |
+| Reaction   | runs after an event, does side effects, returns new events; optionally durable | Will              |
+| Module     | a named set of the four, in place of a repository and a service                | Will              |
+
+## Apps
+
+| app         | what it is                                                                                                            |
+| :---------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `apps/docs` | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft) |
+
+## Develop
+
+Scripts run on Bun, which is installed as a dev dependency.
+
+```bash
+pnpm install
+pnpm docs            # the docs, at http://localhost:5180
+pnpm reed dev        # browse the rules, where they apply and what they find
+pnpm run ci          # format, lint, typecheck, tests, rule tests and build
+```
+
+- Conventions are [Reed](https://github.com/kndwin/reed) rules: one flat `+reed/<rule>/` folder each. `pnpm lint`
+  runs the lints through oxlint (`ReedOxlint`) and `reed check`, and `pnpm test:rules` runs every rule's examples
+  (`reed test`).
+- The docs are laid out like Weft's, Warp's and Reed's: the introduction is `/`, and every other page is at
+  `/<area>/<page>`. Guide comes first, split into Start, Concepts and Tooling, and Reference comes last.
+- Commits and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/), checked by a pre-push
+  hook and in CI.
+- To release, set every package's `version`, then push a `v<version>` tag; the release fails if they don't match.
+  The tag runs CI and deploys the docs to Cloudflare with Alchemy. That needs the `CLOUDFLARE_API_TOKEN`
+  and `CLOUDFLARE_ACCOUNT_ID` secrets, and the `kndwin.dev` zone in that account.
+- Pushing a `v*` tag also creates the GitHub release.
+- [Renovate](https://docs.renovatebot.com) opens grouped dependency updates on Mondays (`.github/renovate.json`).
+- [AGENTS.md](AGENTS.md) sums up the layout and conventions for coding agents.
+- [CHANGELOG.md](CHANGELOG.md) lists every release.
+
+## License
+
+[MIT](LICENSE)

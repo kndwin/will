@@ -3,10 +3,9 @@ import { ShapeSources } from "@warp/server/shape-sources"
 import * as WarpServer from "@warp/server/warp-server"
 import { Will } from "@will/core/will"
 import { WillMigration } from "@will/core/will-migration"
-import * as InvoiceApi from "@will/example-base-server/invoice-api"
-import { CreateInvoicesMigration } from "@will/example-base-server/invoice-migration"
-import { InvoiceModule } from "@will/example-base-server/invoice-module"
-import * as LogApi from "@will/example-base-server/log-api"
+import { InvoiceModule } from "@will/example-base-server-sql/invoice-module"
+import * as CommandsApi from "@will/example-base-shared/commands-api"
+import { CreateInvoicesMigration } from "@will/example-base-shared/invoice-migration"
 import { Effect, Layer } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
@@ -31,8 +30,7 @@ export const makeMigration = () =>
 export const make = (config: { readonly streamsUrl: string; readonly publicStreamsUrl?: string | undefined }) =>
   HttpApiBuilder.layer(AppApi).pipe(
     Layer.provide([
-      InvoiceApi.make(),
-      LogApi.make(),
+      CommandsApi.make(),
       WarpServer.make(AppApi, { streamsUrl: config.streamsUrl, publicStreamsUrl: config.publicStreamsUrl })
     ]),
     Layer.provide(Will.layer([InvoiceModule]).pipe(Layer.provide(WorkflowEngine.layerMemory))),

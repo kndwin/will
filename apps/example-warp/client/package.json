@@ -17,7 +17,7 @@
     "@weft/design-system": "https://pkg.pr.new/kndwin/weft/@weft/design-system@01280730894a449e8c2a3d72eb826c47c4503f6a",
     "@weft/engine-html-css": "https://pkg.pr.new/kndwin/weft/@weft/engine-html-css@01280730894a449e8c2a3d72eb826c47c4503f6a",
     "@will/core": "workspace:*",
-    "@will/example-base-server": "workspace:*",
+    "@will/example-base-shared": "workspace:*",
     "@will/example-warp-server": "workspace:*",
     "effect": "4.2.0"
   },

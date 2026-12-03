@@ -58,6 +58,35 @@ export const modulesPage: typeof PageSchema.Type = {
         },
         { _tag: "Code", title: "invoice.module.ts", code: moduleCode, language: "ts" }
       ]
+    },
+    {
+      heading: "Reads are not Will's",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Will only touches commands and events. It never serves a read. Because the tables are always level with the log, a read is whatever reads a table best: a query file next to the module, or a Warp shape that streams the table to the client."
+        },
+        {
+          _tag: "Table",
+          columns: ["Read", "Where", "Example"],
+          rows: [
+            [
+              "A query",
+              "invoice.query.ts: an Effect that selects from the tables and writes nothing.",
+              "apps/example-base"
+            ],
+            [
+              "A shape",
+              "invoice.shape.ts: Warp streams the rows, and the log's tables, to the client.",
+              "apps/example-warp"
+            ]
+          ]
+        },
+        {
+          _tag: "Text",
+          text: "How the SQL is written is also not Will's concern. A command handler, a projection and a query are Effects that use the SqlClient, so they can be raw effect/sql, an effect-qb plan or a reylo query. apps/example-base has one server for each, and they behave the same."
+        }
+      ]
     }
   ]
 }

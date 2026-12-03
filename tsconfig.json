@@ -21,5 +21,6 @@
     "+reed/**/*.ts",
     "reed.config.ts",
     "oxlint.config.ts"
-  ]
+  ],
+  "exclude": ["apps/example-base/server-qb"]
 }

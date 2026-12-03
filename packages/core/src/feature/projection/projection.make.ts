@@ -12,14 +12,20 @@ export interface Projection<Events extends Event.Any> {
   readonly events: ReadonlyArray<Events>
   readonly handlers: (
     sql: SqlClient.SqlClient
-  ) => Record<string, ((event: ProjectedEvent<any>) => Effect.Effect<unknown, SqlError.SqlError>) | undefined>
+  ) => Record<
+    string,
+    ((event: ProjectedEvent<any>) => Effect.Effect<unknown, SqlError.SqlError, SqlClient.SqlClient>) | undefined
+  >
 }
 
 export interface Any {
   readonly events: ReadonlyArray<Event.Any>
   readonly handlers: (
     sql: SqlClient.SqlClient
-  ) => Record<string, ((event: ProjectedEvent<any>) => Effect.Effect<unknown, SqlError.SqlError>) | undefined>
+  ) => Record<
+    string,
+    ((event: ProjectedEvent<any>) => Effect.Effect<unknown, SqlError.SqlError, SqlClient.SqlClient>) | undefined
+  >
 }
 
 export const make = <const Events extends ReadonlyArray<Event.Any>>(
@@ -27,6 +33,6 @@ export const make = <const Events extends ReadonlyArray<Event.Any>>(
   handlers: (sql: SqlClient.SqlClient) => {
     readonly [Tag in Events[number]["tag"]]: (
       event: ProjectedEvent<Event.PayloadOf<Events[number], Tag>>
-    ) => Effect.Effect<unknown, SqlError.SqlError>
+    ) => Effect.Effect<unknown, SqlError.SqlError, SqlClient.SqlClient>
   }
 ): Projection<Events[number]> => ({ events, handlers: handlers as any })

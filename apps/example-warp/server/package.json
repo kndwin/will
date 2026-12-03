@@ -2,7 +2,7 @@
   "name": "@will/example-warp-server",
   "version": "0.0.0",
   "private": true,
-  "description": "The invoices example with Warp: the same Will module, with the tables it projects to and its event log served as live shapes.",
+  "description": "The invoices example with Warp: Will takes the commands, and the tables it projects to and its log are read as live shapes.",
   "type": "module",
   "exports": {
     "./app-http-api": "./src/platform/api/app.http-api.ts",
@@ -19,7 +19,8 @@
     "@warp/schema": "github:kndwin/warp#db2130de43136193d13c82fb7fe619d237da6eb2&path:/packages/schema",
     "@warp/server": "github:kndwin/warp#db2130de43136193d13c82fb7fe619d237da6eb2&path:/packages/server",
     "@will/core": "workspace:*",
-    "@will/example-base-server": "workspace:*",
+    "@will/example-base-server-sql": "workspace:*",
+    "@will/example-base-shared": "workspace:*",
     "effect": "4.2.0"
   },
   "devDependencies": {

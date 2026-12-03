@@ -23,7 +23,7 @@ export const getStartedPage: typeof PageSchema.Type = {
         { _tag: "Text", text: statusText },
         {
           _tag: "Text",
-          text: "This page follows one command, PayInvoice, from the call to the last event it causes. The same module runs in apps/example-base, behind an HTTP API, and in apps/example-warp, where Warp streams its tables to the client."
+          text: "This page follows one command, PayInvoice, from the call to the last event it causes. The same module runs in apps/example-base, written three times, with effect/sql, effect-qb and reylo, and in apps/example-warp, where Warp streams its tables to the client."
         }
       ]
     },

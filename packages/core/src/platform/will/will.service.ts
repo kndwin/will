@@ -94,7 +94,7 @@ export class Will extends Context.Service<
             for (const { projection, handlers } of projections) {
               const handler = handlers[written._tag]
               if (handler !== undefined && projection.events.some((item) => item.tag === written._tag)) {
-                yield* handler(projected)
+                yield* Effect.provideService(handler(projected), SqlClient.SqlClient, sql)
               }
             }
             return {

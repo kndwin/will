@@ -22,6 +22,9 @@ A module writes commands and events where it used to write a repository and a se
 so a command's events and the rows they write commit in one transaction: this is event sourcing, and a read after a
 write still sees it.
 
+Will owns the writes and nothing else. A read is a plain query over the tables, or a
+[Warp](https://github.com/kndwin/warp) shape that streams them, and never goes through Will.
+
 Will sits beside [Weft](https://github.com/kndwin/weft), a themeable design system,
 [Warp](https://github.com/kndwin/warp), an Effect-native sync engine, and [Reed](https://github.com/kndwin/reed),
 conventions as code.
@@ -85,11 +88,11 @@ coding agent writes more correct code by writing the correct call stack. See
 
 ## Apps
 
-| app                 | what it is                                                                                                                                               |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/docs`         | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft)                                    |
-| `apps/example-base` | invoices on Will alone: a `server` with an HTTP API over SQLite, and an effect-ui `client` that shows each command's call stack                          |
-| `apps/example-warp` | the same module with [Warp](https://github.com/kndwin/warp): the `server` serves the invoices and Will's log as shapes, and the `client` reads them live |
+| app                 | what it is                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/docs`         | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft)                                                                                                                                                                                                                |
+| `apps/example-base` | invoices on Will alone. `shared` holds the events, commands and HTTP API; `server-sql`, `server-qb` and `server-reylo` write the same handlers, projections and queries with effect/sql, [effect-qb](https://github.com/relsunkaev/effect-qb) and [reylo](https://reylo.dev); the effect-ui `client` shows each command's call stack |
+| `apps/example-warp` | the same module with [Warp](https://github.com/kndwin/warp): the `server` takes commands and serves the invoices and Will's log as shapes, and the `client` reads them live                                                                                                                                                          |
 
 ## Develop
 
@@ -98,10 +101,12 @@ Scripts run on Bun, which is installed as a dev dependency.
 ```bash
 pnpm install
 pnpm docs            # the docs, at http://localhost:5180
-pnpm --filter @will/example-base-server dev   # the invoices API, at http://localhost:3100
-pnpm --filter @will/example-base-client dev   # its client, at http://localhost:5190
-pnpm --filter @will/example-warp-server dev   # the same on Warp, at http://localhost:3101
-pnpm --filter @will/example-warp-client dev   # its client, at http://localhost:5191
+pnpm --filter @will/example-base-server-sql dev     # the invoices API on effect/sql, at http://localhost:3100
+pnpm --filter @will/example-base-server-qb dev      # on effect-qb, at http://localhost:3102
+pnpm --filter @will/example-base-server-reylo dev   # on reylo, at http://localhost:3103
+pnpm --filter @will/example-base-client dev         # the client, at http://localhost:5190 (WILL_API_URL picks the server)
+pnpm --filter @will/example-warp-server dev         # the same on Warp, at http://localhost:3101
+pnpm --filter @will/example-warp-client dev         # its client, at http://localhost:5191
 pnpm reed dev        # browse the rules, where they apply and what they find
 pnpm run ci          # format, lint, typecheck, tests, rule tests and build
 ```

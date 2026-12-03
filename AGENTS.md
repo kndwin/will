@@ -8,14 +8,17 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
 - `packages/core`: `@will/core`. `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`
   declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`.
-- `apps/example-base/{server,client}`: invoices on Will alone, with an HTTP API over SQLite and an effect-ui client.
-  The server also has a todo module, run from its tests: a chain of reactions that ends in notifications.
-- `apps/example-warp/{server,client}`: the same module with Warp, which streams the invoices and Will's log as shapes.
-  It reuses `example-base/server`'s module and API.
+- `apps/example-base`: invoices on Will alone, on SQLite.
+  - `shared`: the events, commands, reaction, HTTP API (a `commands` group and a `queries` group) and migration.
+  - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, projections and `*.query.ts` reads, written
+    with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
+  - `client`: the effect-ui client. `WILL_API_URL` picks the server.
+- `apps/example-warp/{server,client}`: the same module with Warp. The server has the `commands` group only; every read
+  is a shape over the invoices and Will's log.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
 - `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.command.ts`,
-  `x.command-handler.ts`, `x.projection.ts`, `x.reaction.ts`, `x.reaction-handler.ts` and `x.module.ts`.
+  `x.command-handler.ts`, `x.projection.ts`, `x.query.ts`, `x.reaction.ts`, `x.reaction-handler.ts` and `x.module.ts`.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 
@@ -25,6 +28,8 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 - A reaction triggers off an event and returns new events. It is optionally durable (`effect/workflow`).
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent.
+- Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.
+- After changing a `.sql` file in `server-reylo`, run `pnpm --filter @will/example-base-server-reylo generate`.
 
 ## Conventions
 

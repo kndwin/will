@@ -104,9 +104,9 @@ importers:
       '@will/core':
         specifier: workspace:*
         version: link:../../../packages/core
-      '@will/example-base-server':
+      '@will/example-base-shared':
         specifier: workspace:*
-        version: link:../server
+        version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -127,7 +127,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
 
-  apps/example-base/server:
+  apps/example-base/server-qb:
     dependencies:
       '@effect/platform-node':
         specifier: 4.2.0
@@ -138,6 +138,65 @@ importers:
       '@will/core':
         specifier: workspace:*
         version: link:../../../packages/core
+      '@will/example-base-shared':
+        specifier: workspace:*
+        version: link:../shared
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+      effect-qb:
+        specifier: 0.24.2
+        version: 0.24.2(effect@4.2.0)
+    devDependencies:
+      '@effect/vitest':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+
+  apps/example-base/server-reylo:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@effect/sql-sqlite-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)
+      '@will/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@will/example-base-shared':
+        specifier: workspace:*
+        version: link:../shared
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+      reylo:
+        specifier: 0.9.0
+        version: 0.9.0
+    devDependencies:
+      '@effect/vitest':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+
+  apps/example-base/server-sql:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@effect/sql-sqlite-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)
+      '@will/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@will/example-base-shared':
+        specifier: workspace:*
+        version: link:../shared
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -145,6 +204,19 @@ importers:
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+
+  apps/example-base/shared:
+    dependencies:
+      '@will/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+    devDependencies:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
@@ -172,9 +244,9 @@ importers:
       '@will/core':
         specifier: workspace:*
         version: link:../../../packages/core
-      '@will/example-base-server':
+      '@will/example-base-shared':
         specifier: workspace:*
-        version: link:../../example-base/server
+        version: link:../../example-base/shared
       '@will/example-warp-server':
         specifier: workspace:*
         version: link:../server
@@ -215,9 +287,12 @@ importers:
       '@will/core':
         specifier: workspace:*
         version: link:../../../packages/core
-      '@will/example-base-server':
+      '@will/example-base-server-sql':
         specifier: workspace:*
-        version: link:../../example-base/server
+        version: link:../../example-base/server-sql
+      '@will/example-base-shared':
+        specifier: workspace:*
+        version: link:../../example-base/shared
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -1318,6 +1393,50 @@ packages:
     peerDependencies:
       '@redis/client': ^6.4.0
 
+  '@reylosql/engine-darwin-arm64@0.9.0':
+    resolution: {integrity: sha512-6Mjxduoj3XaX5A51Jpzh83V2dX22dH7mz3kl8kRZiqyjqYqVaS0VNk6kmGulOyiUvfmcdB0frENBAIUJ1nRbZg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@reylosql/engine-darwin-x64@0.9.0':
+    resolution: {integrity: sha512-j+mEZhWDXOyJAJhT2ZomFdDQ4ADuVboFEHN9cv72QQIU5WadoeUoPhzu96FAhNp0VxTvCPwZBymzXl/P4TRKzw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@reylosql/engine-linux-arm64-musl@0.9.0':
+    resolution: {integrity: sha512-lqkjbaoUO4wWMtG73YGx72k3vWo7AJQQi6+1nB8nmXIG5jKmo2Li1XVaR1EbaKtN0+DCzGNSRQvzuCYVjJYwqw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@reylosql/engine-linux-arm64@0.9.0':
+    resolution: {integrity: sha512-iZ4ex0THluHEjR/I8XHF9fKh2UiD/H8vlmGbof3Ygrh72jDxBl9RzU1JWDnDXqxNYqgn6uQAFIFFuTl4G04cqg==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@reylosql/engine-linux-x64-musl@0.9.0':
+    resolution: {integrity: sha512-EhemkpZSISYEjT/GcQcbgHci5qurXtBAWxnVm4P2FsZbJOCvhH39fY6eDtMYC8X/gNPMwERCfE+eRG/5Rn/gww==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@reylosql/engine-linux-x64@0.9.0':
+    resolution: {integrity: sha512-VOmP50lBDcFOt7qi2VAk//mLKRJL8C/mq1fOAW+5MKerBp0jfa1WyQjbFb7bXJyWW2Nu81RSoJ5kZ7Rp6b+NSw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@reylosql/engine-win32-arm64@0.9.0':
+    resolution: {integrity: sha512-ONalR79kZGZ93nNDDpDM3Ub1z4dFKltW0jiETQ7nRgjiJXC/B70idMtIFY7H75JJJ4zSnbp4m0tOMAg0c1S4FQ==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@reylosql/engine-win32-x64@0.9.0':
+    resolution: {integrity: sha512-mcWqJQqNXtEyhKgGnacB2SKiSXziyC9qy0OnTQ2IUH0AVvEWqRQDpqULkxS5++Tayu1q3+/f636cd/WVX+ZhAw==}
+    cpu: [x64]
+    os: [win32]
+
   '@rolldown/binding-android-arm-eabi@1.2.16':
     resolution: {integrity: sha512-ia3DwAs0OsMGS7+IConptSiyk9pEXkOx/AbJ2n/lAGxH3QkWQus1t8d7gnAT38FCU2sQu8lUbeR6AiZFv4JxaA==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -1804,12 +1923,24 @@ packages:
   colorjs.io@0.5.2:
     resolution: {integrity: sha512-twmVoizEW7ylZSN32OgKdXRmo1qg+wT5/6C3xu5b9QsWzSFAhHLn2xd8ro0diCsKfCj1RdaTP/nrcW+vAoQPIw==}
 
+  commander@2.20.3:
+    resolution: {integrity: sha512-GpVkmM8vF2vQUkj2LvZmD35JxeJOLCwJ9cUkugyk2nuhbv3+mJvpLYYt+0+USMxE+oj+ey/lJEnhZw75x/OMcQ==}
+
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
+
+  discontinuous-range@1.0.0:
+    resolution: {integrity: sha512-c68LpLbO+7kP/b1Hr1qs8/BJ09F5khZGTxqxZuhzxpmwJKOgRFHJWIb9/KmqnqHhLdO55aOxFH/EGBvUQbL/RQ==}
+
+  effect-qb@0.24.2:
+    resolution: {integrity: sha512-Q/avslFYAJNTb0Lad0N6NYxHnBLoE5luKJuAYohZXuMZhAcnritlagHz6w8oHiBf1mfzGhkeQ/R/5/2zCJRUTg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      effect: '>=4.0.0 <4.1.0'
 
   effect@4.1.6:
     resolution: {integrity: sha512-P3CxMsdcSCle/7/FnPILd9GJkNqGtduKam2LX9Xsb8LoOjmeQ9Kmsuh16JwtIthaxLyiTCOzUUt+PZsXIohl+A==}
@@ -1955,6 +2086,9 @@ packages:
     resolution: {integrity: sha512-q17gyzLiCw2wf/Rcl5c3EA5ynB2hOHb5+qMpbaILOQBaTiBx9bumfXC5sMk0wQrVoLtlBhW77dJTnLArlczsGg==}
     engines: {node: '>=18.0.0'}
 
+  moo@0.5.3:
+    resolution: {integrity: sha512-m2fmM2dDm7GZQsY7KK2cme8agi+AAljILjQnof7p1ZMDe6dQ4bdnSMx0cPppudoeNv5hEFQirN6u+O4fDE0IWA==}
+
   msgpackr-extract@3.0.7:
     resolution: {integrity: sha512-/dOQboWnkR1cjm88XyH/cGSivECGgyQu3814+bNUAq5wACQC8Ya/CViB9WApvWJ5Hya/JJQQmUeBFOZj8MLjGA==}
     hasBin: true
@@ -1972,6 +2106,10 @@ packages:
     engines: {node: '>=20'}
     cpu: [x64, arm64]
     os: [win32]
+
+  nearley@2.20.1:
+    resolution: {integrity: sha512-+Mc8UaAebFzgV+KpI5n7DasuuQCHA89dmwm7JXw3TV43ukfNQ9DnBH3Mdb2g/I4Fdxc26pwimBWvjIw0UAILSQ==}
+    hasBin: true
 
   node-addon-api@6.1.0:
     resolution: {integrity: sha512-+eawOlIgy680F0kBzPUNFhMZGtJ1YmqM6l4+Crf4IkImjYrO/mqPwRMh352g23uIaQKFItcQ64I7KMaJxHgAVA==}
@@ -2026,6 +2164,9 @@ packages:
   pend@1.2.0:
     resolution: {integrity: sha512-F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==}
 
+  pgsql-ast-parser@12.0.2:
+    resolution: {integrity: sha512-1WWa96Sw6h4uv9GLw98EzH/+xoBTC8j2TwV/AMW3E+Ir/fHOu/jLLbj6kPiz3y2bGISTKNYvKWwHoqvQ5FLuAw==}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -2037,6 +2178,13 @@ packages:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
+  railroad-diagrams@1.0.0:
+    resolution: {integrity: sha512-cz93DjNeLY0idrCNOH6PviZGRN9GJhsdm9hpn1YCS879fj4W+x5IFJhhkRZcwVgMmFF7R82UA/7Oh+R8lLZg6A==}
+
+  randexp@0.4.6:
+    resolution: {integrity: sha512-80WNmd9DA0tmZrw9qQa62GPPWfuXJknrmVmLcxvq4uZBdYqb1wYoKTmnlGUchvVWe0XiLupYkBoXVOxz3C8DYQ==}
+    engines: {node: '>=0.12'}
+
   readdirp@5.1.1:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
@@ -2044,6 +2192,20 @@ packages:
   redis@6.4.0:
     resolution: {integrity: sha512-8Xk9zRovBNDzIO3xRi036QFgijIZKeIPjQJ5VhgxV8nxkxDP5GlE5se71G1I4TnUTojbCtmfKzXpioxlDhHJvg==}
     engines: {node: '>= 20.0.0'}
+
+  ret@0.1.15:
+    resolution: {integrity: sha512-TTlYpa+OL+vMMNG24xSlQGEJ3B/RzEfUlLct7b5G/ytav+wPrplCpVMFuwzXbkecJrb6IYo1iFb0S9v37754mg==}
+    engines: {node: '>=0.12'}
+
+  reylo@0.9.0:
+    resolution: {integrity: sha512-0ghvkfAAw5/yEb8oYjfkFN5Hwzo8Qepup0vFPi1MgmDE4bSBBe0b9vtOWV36OUmFoTe8vZD7RdXU4x0CqwP3TA==}
+    engines: {node: '>=24'}
+    hasBin: true
+    peerDependencies:
+      slonik: '>=49.12.0'
+    peerDependenciesMeta:
+      slonik:
+        optional: true
 
   rolldown@1.2.16:
     resolution: {integrity: sha512-bWvlMpFKiTfDKfnK7FC2MPgPeWCf/Kpwsq49ApdW+FQaBZb6O6dZ4MAPbPUjp7hYQrw/RobqCzn64BRrQecGHw==}
@@ -2977,6 +3139,30 @@ snapshots:
     dependencies:
       '@redis/client': 6.4.0
 
+  '@reylosql/engine-darwin-arm64@0.9.0':
+    optional: true
+
+  '@reylosql/engine-darwin-x64@0.9.0':
+    optional: true
+
+  '@reylosql/engine-linux-arm64-musl@0.9.0':
+    optional: true
+
+  '@reylosql/engine-linux-arm64@0.9.0':
+    optional: true
+
+  '@reylosql/engine-linux-x64-musl@0.9.0':
+    optional: true
+
+  '@reylosql/engine-linux-x64@0.9.0':
+    optional: true
+
+  '@reylosql/engine-win32-arm64@0.9.0':
+    optional: true
+
+  '@reylosql/engine-win32-x64@0.9.0':
+    optional: true
+
   '@rolldown/binding-android-arm-eabi@1.2.16':
     optional: true
 
@@ -3336,9 +3522,18 @@ snapshots:
 
   colorjs.io@0.5.2: {}
 
+  commander@2.20.3: {}
+
   csstype@3.2.4: {}
 
   detect-libc@2.1.2: {}
+
+  discontinuous-range@1.0.0: {}
+
+  effect-qb@0.24.2(effect@4.2.0):
+    dependencies:
+      effect: 4.2.0
+      pgsql-ast-parser: 12.0.2
 
   effect@4.1.6: {}
 
@@ -3449,6 +3644,8 @@ snapshots:
 
   modern-tar@0.8.7: {}
 
+  moo@0.5.3: {}
+
   msgpackr-extract@3.0.7:
     dependencies:
       node-gyp-build-optional-packages: 5.2.2
@@ -3469,6 +3666,13 @@ snapshots:
 
   napi-windows-process-start-time@0.1.0:
     optional: true
+
+  nearley@2.20.1:
+    dependencies:
+      commander: 2.20.3
+      moo: 0.5.3
+      railroad-diagrams: 1.0.0
+      randexp: 0.4.6
 
   node-addon-api@6.1.0: {}
 
@@ -3554,6 +3758,11 @@ snapshots:
 
   pend@1.2.0: {}
 
+  pgsql-ast-parser@12.0.2:
+    dependencies:
+      moo: 0.5.3
+      nearley: 2.20.1
+
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
@@ -3563,6 +3772,13 @@ snapshots:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
+
+  railroad-diagrams@1.0.0: {}
+
+  randexp@0.4.6:
+    dependencies:
+      discontinuous-range: 1.0.0
+      ret: 0.1.15
 
   readdirp@5.1.1: {}
 
@@ -3576,6 +3792,19 @@ snapshots:
     transitivePeerDependencies:
       - '@node-rs/xxhash'
       - '@opentelemetry/api'
+
+  ret@0.1.15: {}
+
+  reylo@0.9.0:
+    optionalDependencies:
+      '@reylosql/engine-darwin-arm64': 0.9.0
+      '@reylosql/engine-darwin-x64': 0.9.0
+      '@reylosql/engine-linux-arm64': 0.9.0
+      '@reylosql/engine-linux-arm64-musl': 0.9.0
+      '@reylosql/engine-linux-x64': 0.9.0
+      '@reylosql/engine-linux-x64-musl': 0.9.0
+      '@reylosql/engine-win32-arm64': 0.9.0
+      '@reylosql/engine-win32-x64': 0.9.0
 
   rolldown@1.2.16:
     dependencies:

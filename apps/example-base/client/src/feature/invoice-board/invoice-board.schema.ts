@@ -1,6 +1,6 @@
 import { UiSchema } from "@effect/ui"
 import { LogSchema } from "@will/core/will-schema"
-import { InvoiceRowSchema } from "@will/example-base-server/invoice-schema"
+import { InvoiceRowSchema } from "@will/example-base-shared/invoice-schema"
 import { Schema } from "effect"
 
 export const InvoiceBoardModelSchema = Schema.Struct({

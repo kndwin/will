@@ -27,7 +27,7 @@ export class LoadCommand extends Command.Service<LoadCommand>()("invoices/Load",
     Effect.gen(function* () {
       const api = yield* AppClient
       return () =>
-        Effect.all({ invoices: api.invoices.list(), log: api.log.read() }).pipe(
+        Effect.all({ invoices: api.queries.invoices(), log: api.queries.log() }).pipe(
           Effect.match({
             onSuccess: (loaded) => InvoiceBoardMessageSchema.Loaded(loaded),
             onFailure: (error) => InvoiceBoardMessageSchema.Failed({ reason: getReason(error) })
@@ -45,8 +45,8 @@ export class IssueCommand extends Command.Service<IssueCommand>()("invoices/Issu
     Effect.gen(function* () {
       const api = yield* AppClient
       return ({ customer, total }) =>
-        api.invoices
-          .issue({ payload: { invoiceId: `inv_${crypto.randomUUID().slice(0, 8)}`, customer, total } })
+        api.commands
+          .issueInvoice({ payload: { invoiceId: `inv_${crypto.randomUUID().slice(0, 8)}`, customer, total } })
           .pipe(settled)
     })
   )
@@ -59,7 +59,7 @@ export class PayCommand extends Command.Service<PayCommand>()("invoices/Pay", {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const api = yield* AppClient
-      return ({ id }) => api.invoices.pay({ params: { id } }).pipe(settled)
+      return ({ id }) => api.commands.payInvoice({ params: { id } }).pipe(settled)
     })
   )
 }

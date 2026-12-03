@@ -1,4 +1,4 @@
-import { AppApi } from "@will/example-base-server/app-http-api"
+import { AppApi } from "@will/example-base-shared/app-http-api"
 import { Context, flow, Layer } from "effect"
 import { HttpClient, HttpClientRequest } from "effect/http"
 import { HttpApiClient } from "effect/http-api"

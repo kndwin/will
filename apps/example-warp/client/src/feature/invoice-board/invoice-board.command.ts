@@ -26,8 +26,8 @@ export class IssueCommand extends Command.Service<IssueCommand>()("invoices/Issu
     Effect.gen(function* () {
       const api = yield* AppClient
       return ({ customer, total }) =>
-        api.invoices
-          .issue({ payload: { invoiceId: `inv_${crypto.randomUUID().slice(0, 8)}`, customer, total } })
+        api.commands
+          .issueInvoice({ payload: { invoiceId: `inv_${crypto.randomUUID().slice(0, 8)}`, customer, total } })
           .pipe(settled)
     })
   )
@@ -40,7 +40,7 @@ export class PayCommand extends Command.Service<PayCommand>()("invoices/Pay", {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const api = yield* AppClient
-      return ({ id }) => api.invoices.pay({ params: { id } }).pipe(settled)
+      return ({ id }) => api.commands.payInvoice({ params: { id } }).pipe(settled)
     })
   )
 }

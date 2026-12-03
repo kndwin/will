@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bun --bun x tsc -p tsconfig.json",
+    "check": "bun --bun x tsc -p tsconfig.json && bun --bun x tsc -p tsconfig.qb.json",
     "reed": "bun node_modules/@kndwin/reed/bin/reed.ts",
     "lint": "bun --bun x oxlint --disable-nested-config -c oxlint.config.ts && pnpm reed check",
     "fmt": "bun --bun x oxfmt",

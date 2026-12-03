@@ -5,6 +5,7 @@ import { CommandHandlerFileKind } from "./command-handler.rule-file-kind.ts"
 import { EventFileKind } from "./event.rule-file-kind.ts"
 import { ModuleFileKind } from "./module.rule-file-kind.ts"
 import { ProjectionFileKind } from "./projection.rule-file-kind.ts"
+import { QueryFileKind } from "./query.rule-file-kind.ts"
 import { ReactionHandlerFileKind } from "./reaction-handler.rule-file-kind.ts"
 import { ReactionFileKind } from "./reaction.rule-file-kind.ts"
 
@@ -22,6 +23,7 @@ export const WillFilesRule = Rule.make({
         ["`*.command.ts`", "`Command.make`: a request, its payload and the events it may write", "`…Command`"],
         ["`*.command-handler.ts`", "`CommandHandler.make`: reads tables, decides, returns events", "`…CommandHandler`"],
         ["`*.projection.ts`", "`Projection.make`: the SQL each event runs against tables", "`…Projection`"],
+        ["`*.query.ts`", "an Effect that reads tables and writes nothing", "`…Query`"],
         ["`*.reaction.ts`", "`Reaction.make`: the event it runs after and the events it may return", "`…Reaction`"],
         ["`*.reaction-handler.ts`", "`ReactionHandler.make`: side effects, then new events", "`…ReactionHandler`"],
         ["`*.module.ts`", "`Module.make`: the handlers and projections under one name", "`…Module`"]
@@ -30,6 +32,7 @@ export const WillFilesRule = Rule.make({
     points: [
       "A command and a reaction are declared apart from their handlers, so a client can import the declaration without the server code behind it.",
       "A command handler never writes a table and a projection never does anything else. Side effects go in a reaction handler.",
+      "Will owns the writes: commands and events. A read is a `*.query.ts` over the tables, or a Warp shape, and never goes through Will.",
       "A `*.command.ts` is also where effect-ui's Commands live (`component-parts`): both are made with `Command.make` and named `…Command`.",
       "They are data modules, so `pure-files` applies: nothing runs at import time."
     ],
@@ -60,6 +63,7 @@ export const WillFilesRule = Rule.make({
     EventFileKind,
     CommandHandlerFileKind,
     ProjectionFileKind,
+    QueryFileKind,
     ReactionFileKind,
     ReactionHandlerFileKind,
     ModuleFileKind

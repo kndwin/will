@@ -83,6 +83,7 @@ export const designNotesPage: typeof PageSchema.Type = {
               "Built: Will.layer rejects an event nothing projects and a reaction loop."
             ],
             ["Durable reactions", "Built on effect/workflow. The examples use the in-memory engine."],
+            ["Reads", "Not Will's: a query file over the tables, or a Warp shape."],
             ["Rebuilding a table by replaying its projection", "Not built."]
           ]
         }

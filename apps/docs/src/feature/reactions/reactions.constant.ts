@@ -64,6 +64,19 @@ export const reactionsPage: typeof PageSchema.Type = {
           text: "An event returned by a reaction carries the command id of the event that set the reaction off, and names that reaction and event as its cause. However many reactions deep the work goes, it stays attached to the command that began it."
         }
       ]
+    },
+    {
+      heading: "Failing is an event too",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "A reaction answers with events either way. Declare the event for when it worked and the event for when it didn't, and return the one that happened: NotifyAssignee may write NotificationSent or NotificationFailed. A failure that is a fact, such as an address that can't be reached, is then in the log and in a table, and another reaction can run after it. Only a failure nobody planned for leaves the reaction marked failed with no event."
+        },
+        {
+          _tag: "Text",
+          text: "This works the same when the reaction is durable: the side effect is an Activity with a typed error, and the handler turns that error into the failed event."
+        }
+      ]
     }
   ]
 }

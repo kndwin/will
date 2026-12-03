@@ -1,17 +1,19 @@
 import * as ReactionHandler from "@will/core/reaction-handler"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { ListCompletedEvent, NotificationSentEvent } from "./todo.event.ts"
+import * as TodoNotify from "./todo-notify.make.ts"
+import { ListCompletedEvent } from "./todo.event.ts"
 import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "./todo.reaction.ts"
 
 export const NotifyAssigneeReactionHandler = ReactionHandler.make(NotifyAssigneeReaction, ({ cause }) =>
-  Effect.succeed([
-    NotificationSentEvent.make({
+  Effect.map(
+    TodoNotify.make({
       notificationId: `${cause.id}:${cause.payload.assignee}`,
       recipient: cause.payload.assignee,
       text: `You were given "${cause.payload.title}".`
-    })
-  ])
+    }),
+    (event) => [event]
+  )
 )
 
 export const CloseListReactionHandler = ReactionHandler.make(CloseListReaction, ({ cause }) =>
@@ -31,8 +33,8 @@ export const NotifyListReactionHandler = ReactionHandler.make(NotifyListReaction
     const sql = yield* SqlClient.SqlClient
     const rows = yield* sql<{ readonly assignee: string }>`
       SELECT DISTINCT assignee FROM todos WHERE "listId" = ${cause.payload.listId} ORDER BY assignee`
-    return rows.map((row) =>
-      NotificationSentEvent.make({
+    return yield* Effect.forEach(rows, (row) =>
+      TodoNotify.make({
         notificationId: `${cause.id}:${row.assignee}`,
         recipient: row.assignee,
         text: `Everything on ${cause.payload.listId} is done.`

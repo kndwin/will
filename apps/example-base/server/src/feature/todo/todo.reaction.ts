@@ -1,9 +1,16 @@
 import * as Reaction from "@will/core/reaction"
-import { ListCompletedEvent, NotificationSentEvent, TodoAddedEvent, TodoCompletedEvent } from "./todo.event.ts"
+import {
+  ListCompletedEvent,
+  NotificationFailedEvent,
+  NotificationSentEvent,
+  TodoAddedEvent,
+  TodoCompletedEvent
+} from "./todo.event.ts"
 
 export const NotifyAssigneeReaction = Reaction.make("NotifyAssignee", {
   on: TodoAddedEvent,
-  events: [NotificationSentEvent]
+  events: [NotificationSentEvent, NotificationFailedEvent],
+  durable: true
 })
 
 export const CloseListReaction = Reaction.make("CloseList", {
@@ -13,5 +20,6 @@ export const CloseListReaction = Reaction.make("CloseList", {
 
 export const NotifyListReaction = Reaction.make("NotifyList", {
   on: ListCompletedEvent,
-  events: [NotificationSentEvent]
+  events: [NotificationSentEvent, NotificationFailedEvent],
+  durable: true
 })

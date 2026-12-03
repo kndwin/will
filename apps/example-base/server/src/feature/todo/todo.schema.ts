@@ -11,8 +11,15 @@ export const TodoRowSchema = Schema.Struct({
 export const NotificationRowSchema = Schema.Struct({
   id: Schema.String,
   recipient: Schema.String,
-  text: Schema.String
+  text: Schema.String,
+  status: Schema.Literals(["sent", "failed"]),
+  reason: Schema.String
 })
+
+export class NotificationUndeliverable extends Schema.TaggedError<NotificationUndeliverable>()(
+  "NotificationUndeliverable",
+  { recipient: Schema.String, reason: Schema.String }
+) {}
 
 export class TodoRejected extends Schema.TaggedError<TodoRejected>()("TodoRejected", {
   reason: Schema.String

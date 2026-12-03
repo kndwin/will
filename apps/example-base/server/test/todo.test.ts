@@ -9,7 +9,7 @@ import { AddTodoCommand, CompleteTodoCommand } from "../src/feature/todo/todo.co
 import { TodoModule } from "../src/feature/todo/todo.module.ts"
 import * as Server from "../src/platform/server/server.make.ts"
 
-const TestLayer = Server.makeWill().pipe(
+const TestLayer = Server.makeWill({ unreachable: ["bo"] }).pipe(
   Layer.provideMerge(Layer.effectDiscard(Server.makeMigration())),
   Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" }))
 )
@@ -30,8 +30,9 @@ describe("the todo module", () => {
         "└─ TodoCompleted                 event     projected",
         "   └─ CloseList                  reaction",
         "      └─ ListCompleted           event     projected",
-        "         └─ NotifyList           reaction",
-        "            └─ NotificationSent  event     projected"
+        "         └─ NotifyList           reaction  durable",
+        "            └─ NotificationSent  event     projected",
+        "            └─ NotificationFailed event     projected"
       ].join("\n")
     )
   })
@@ -51,7 +52,7 @@ describe("the todo module", () => {
       const texts = log.commands.map((command) =>
         getStackText({ lines: getRecordedStack({ command, events: log.events, reactions: log.reactions }) })
       )
-      const notifications = yield* sql`SELECT recipient, text FROM notifications ORDER BY rowid`
+      const notifications = yield* sql`SELECT recipient, status, reason FROM notifications ORDER BY rowid`
       // Assert
       assert.strictEqual(
         texts[log.commands.findIndex((command) => command.id === last.commandId)],
@@ -62,14 +63,14 @@ describe("the todo module", () => {
           "      └─ ListCompleted           event",
           "         └─ NotifyList           reaction  done",
           "            └─ NotificationSent  event",
-          "            └─ NotificationSent  event"
+          "            └─ NotificationFailed event"
         ].join("\n")
       )
       assert.deepStrictEqual(notifications, [
-        { recipient: "ana", text: 'You were given "Write docs".' },
-        { recipient: "bo", text: 'You were given "Ship it".' },
-        { recipient: "ana", text: "Everything on launch is done." },
-        { recipient: "bo", text: "Everything on launch is done." }
+        { recipient: "ana", status: "sent", reason: "" },
+        { recipient: "bo", status: "failed", reason: "bo can't be reached." },
+        { recipient: "ana", status: "sent", reason: "" },
+        { recipient: "bo", status: "failed", reason: "bo can't be reached." }
       ])
     }).pipe(Effect.provide(TestLayer))
   )

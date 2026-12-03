@@ -20,3 +20,8 @@ export const NotificationSentEvent = Event.make("NotificationSent", {
   payload: { notificationId: Schema.String, recipient: Schema.String, text: Schema.String },
   key: (payload) => payload.notificationId
 })
+
+export const NotificationFailedEvent = Event.make("NotificationFailed", {
+  payload: { notificationId: Schema.String, recipient: Schema.String, text: Schema.String, reason: Schema.String },
+  key: (payload) => payload.notificationId
+})

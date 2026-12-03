@@ -1,0 +1,30 @@
+{
+  "name": "@will/example-base-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The invoices example's server: one Will module (commands, events, a projection and a durable reaction) on SQLite, behind an HttpApi.",
+  "type": "module",
+  "exports": {
+    "./app-http-api": "./src/platform/api/app.http-api.ts",
+    "./invoice-http-api": "./src/feature/invoice/invoice.http-api.ts",
+    "./invoice-schema": "./src/feature/invoice/invoice.schema.ts",
+    "./invoice-module": "./src/feature/invoice/invoice.module.ts",
+    "./invoice-migration": "./src/feature/invoice/invoice.migration.ts",
+    "./invoice-api": "./src/feature/invoice/invoice-api.make.ts",
+    "./log-api": "./src/platform/api/log-api.make.ts"
+  },
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/sql-sqlite-node": "4.2.0",
+    "@will/core": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "vitest": "5.1.2"
+  }
+}

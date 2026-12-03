@@ -87,6 +87,68 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
 
+  apps/example-base/client:
+    dependencies:
+      '@effect/ui':
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4(effect@4.2.0)
+      '@effect/ui-kit':
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4(effect@4.2.0))(effect@4.2.0)
+      '@weft/design-system':
+        specifier: https://pkg.pr.new/kndwin/weft/@weft/design-system@01280730894a449e8c2a3d72eb826c47c4503f6a
+        version: https://pkg.pr.new/kndwin/weft/@weft/design-system@01280730894a449e8c2a3d72eb826c47c4503f6a(effect@4.2.0)
+      '@weft/engine-html-css':
+        specifier: https://pkg.pr.new/kndwin/weft/@weft/engine-html-css@01280730894a449e8c2a3d72eb826c47c4503f6a
+        version: https://pkg.pr.new/kndwin/weft/@weft/engine-html-css@01280730894a449e8c2a3d72eb826c47c4503f6a(effect@4.2.0)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+      '@will/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      '@will/example-base-server':
+        specifier: workspace:*
+        version: link:../server
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+    devDependencies:
+      '@effect/vitest':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1)))
+      '@weft/cli':
+        specifier: https://pkg.pr.new/kndwin/weft/@weft/cli@01280730894a449e8c2a3d72eb826c47c4503f6a
+        version: https://pkg.pr.new/kndwin/weft/@weft/cli@01280730894a449e8c2a3d72eb826c47c4503f6a(redis@6.4.0)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+      '@weft/vite':
+        specifier: https://pkg.pr.new/kndwin/weft/@weft/vite@01280730894a449e8c2a3d72eb826c47c4503f6a
+        version: https://pkg.pr.new/kndwin/weft/@weft/vite@01280730894a449e8c2a3d72eb826c47c4503f6a(effect@4.2.0)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+      vite:
+        specifier: 8.4.0
+        version: 8.4.0(@types/node@22.20.7)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+
+  apps/example-base/server:
+    dependencies:
+      '@effect/platform-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(redis@6.4.0)
+      '@effect/sql-sqlite-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)
+      '@will/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+    devDependencies:
+      '@effect/vitest':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.0)(vitest@5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1)))
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(yaml@2.9.1))
+
   packages/core:
     dependencies:
       effect:
@@ -2228,7 +2290,6 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
-    optional: true
 
   '@effect/sql-d1@4.2.0(effect@4.2.0)':
     dependencies:

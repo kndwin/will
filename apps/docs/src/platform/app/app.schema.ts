@@ -12,7 +12,7 @@ export const AppModelSchema = Schema.Struct({
   copied: Schema.Boolean
 })
 
-export class CopyPageFailed extends Schema.TaggedError<CopyPageFailed>()("CopyPageFailed", {}) {}
+export class CopyPageFailedError extends Schema.TaggedError<CopyPageFailedError>()("CopyPageFailedError", {}) {}
 
 export const AppMessageSchema = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },

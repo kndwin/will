@@ -14,10 +14,27 @@ export const IssueInvoicePayloadSchema = Schema.Struct({
   total: Schema.Number
 })
 
-export class InvoiceRejected extends Schema.TaggedError<InvoiceRejected>()("InvoiceRejected", {
-  reason: Schema.String
-}) {}
+export class InvoiceCustomerMissingError extends Schema.TaggedError<InvoiceCustomerMissingError>()(
+  "InvoiceCustomerMissingError",
+  { invoiceId: Schema.String }
+) {}
 
-export class InvoiceNotOpen extends Schema.TaggedError<InvoiceNotOpen>()("InvoiceNotOpen", {
+export class InvoiceTotalInvalidError extends Schema.TaggedError<InvoiceTotalInvalidError>()(
+  "InvoiceTotalInvalidError",
+  { invoiceId: Schema.String, total: Schema.Number }
+) {}
+
+export class InvoiceAlreadyExistsError extends Schema.TaggedError<InvoiceAlreadyExistsError>()(
+  "InvoiceAlreadyExistsError",
+  { invoiceId: Schema.String }
+) {}
+
+export class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
   invoiceId: Schema.String
 }) {}
+
+export const IssueInvoiceErrorSchema = Schema.Union([
+  InvoiceCustomerMissingError,
+  InvoiceTotalInvalidError,
+  InvoiceAlreadyExistsError
+])

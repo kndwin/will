@@ -1,6 +1,6 @@
 import { Cause, Clock, Context, Effect, FiberSet, Layer, Option, Schema } from "effect"
 import { SqlClient, SqlError } from "effect/sql"
-import { Workflow, WorkflowEngine } from "effect/workflow"
+import { Activity, Workflow, WorkflowEngine } from "effect/workflow"
 import type * as Command from "../../feature/command/command.make.ts"
 import type * as Event from "../event/event.make.ts"
 import type * as ReactionHandler from "../../feature/reaction/reaction-handler.make.ts"
@@ -12,7 +12,7 @@ import {
   CommandRowSchema,
   EventRowSchema,
   ReactionRowSchema,
-  UnknownCommand
+  UnknownCommandError
 } from "./will.schema.ts"
 
 const DurableEventsSchema = Schema.Array(Schema.Struct({ _tag: Schema.String, payload: Schema.Unknown }))
@@ -25,7 +25,7 @@ export class Will extends Context.Service<
       payload: C["payload"]["Type"]
     ) => Effect.Effect<
       { readonly commandId: string; readonly events: ReadonlyArray<{ readonly id: string; readonly tag: string }> },
-      C["error"]["Type"] | UnknownCommand
+      C["error"]["Type"] | UnknownCommandError
     >
     readonly idle: Effect.Effect<void>
     readonly log: Effect.Effect<{
@@ -203,12 +203,16 @@ export class Will extends Context.Service<
           return yield* Effect.die(new Error(issues.map((issue) => issue.message).join("\n")))
         }
 
-        if (Option.isNone(engine) && reactions.some((item) => item.reaction.durable)) {
+        if (Option.isNone(engine) && reactions.some((item) => item.reaction.durable !== undefined)) {
           return yield* Effect.die(new Error("A durable reaction needs a WorkflowEngine: provide one to Will.layer"))
         }
 
         if (Option.isSome(engine)) {
-          for (const handler of reactions.filter((item) => item.reaction.durable)) {
+          for (const handler of reactions) {
+            const durable = handler.reaction.durable
+            if (durable === undefined) {
+              continue
+            }
             const workflow = Workflow.make(`will/${handler.reaction.tag}`, {
               payload: { eventId: Schema.String },
               idempotencyKey: (payload) => payload.eventId,
@@ -218,7 +222,11 @@ export class Will extends Context.Service<
             yield* engine.value.register(workflow, (payload) =>
               Effect.gen(function* () {
                 const cause = yield* loadCause(payload.eventId, handler)
-                const events = yield* Effect.orDie(runHandler(handler, cause))
+                const events = yield* Effect.orDie(
+                  runHandler(handler, cause).pipe(
+                    Activity.retry({ schedule: durable.retry, name: `will/${handler.reaction.tag}/retry` })
+                  )
+                )
                 return yield* Effect.forEach(events, (event) =>
                   Effect.map(
                     Schema.encodeUnknownEffect(
@@ -240,7 +248,7 @@ export class Will extends Context.Service<
             Effect.gen(function* () {
               const handler = commands.get(command.tag)
               if (handler === undefined) {
-                return yield* new UnknownCommand({ tag: command.tag })
+                return yield* new UnknownCommandError({ tag: command.tag })
               }
               const commandId = yield* nextId("cmd")
               const createdAt = yield* Clock.currentTimeMillis

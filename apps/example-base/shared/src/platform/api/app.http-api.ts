@@ -2,9 +2,11 @@ import { DispatchedSchema, LogSchema } from "@will/core/will-schema"
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import {
-  InvoiceNotOpen,
-  InvoiceRejected,
+  InvoiceAlreadyExistsError,
+  InvoiceCustomerMissingError,
+  InvoiceNotOpenError,
   InvoiceRowSchema,
+  InvoiceTotalInvalidError,
   IssueInvoicePayloadSchema
 } from "../../feature/invoice/invoice.schema.ts"
 
@@ -12,12 +14,16 @@ export const CommandsGroup = HttpApiGroup.make("commands").add(
   HttpApiEndpoint.post("issueInvoice", "/invoices", {
     payload: IssueInvoicePayloadSchema,
     success: DispatchedSchema,
-    error: InvoiceRejected.pipe(HttpApiSchema.status(400))
+    error: [
+      InvoiceCustomerMissingError.pipe(HttpApiSchema.status(400)),
+      InvoiceTotalInvalidError.pipe(HttpApiSchema.status(400)),
+      InvoiceAlreadyExistsError.pipe(HttpApiSchema.status(409))
+    ]
   }),
   HttpApiEndpoint.post("payInvoice", "/invoices/:id/pay", {
     params: { id: Schema.String },
     success: DispatchedSchema,
-    error: InvoiceNotOpen.pipe(HttpApiSchema.status(409))
+    error: InvoiceNotOpenError.pipe(HttpApiSchema.status(409))
   })
 )
 

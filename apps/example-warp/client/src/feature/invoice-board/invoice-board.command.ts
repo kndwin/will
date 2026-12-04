@@ -1,12 +1,12 @@
 import { Command } from "@effect/ui"
-import { InvoiceNotOpen, InvoiceRejected } from "@will/example-base-shared/invoice-schema"
+import { InvoiceNotOpenError, IssueInvoiceErrorSchema } from "@will/example-base-shared/invoice-schema"
 import { Effect, Schema } from "effect"
 import { AppClient } from "../../platform/api/app-client.service.ts"
 
 export class IssueCommand extends Command.Service<IssueCommand>()("invoices/Issue", {
   args: { customer: Schema.String, total: Schema.Number },
   success: Schema.Void,
-  error: InvoiceRejected
+  error: IssueInvoiceErrorSchema
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -22,7 +22,7 @@ export class IssueCommand extends Command.Service<IssueCommand>()("invoices/Issu
 export class PayCommand extends Command.Service<PayCommand>()("invoices/Pay", {
   args: { id: Schema.String },
   success: Schema.Void,
-  error: InvoiceNotOpen
+  error: InvoiceNotOpenError
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {

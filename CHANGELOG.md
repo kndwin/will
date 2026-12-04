@@ -11,6 +11,9 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 - feat: a projection's handler may use the `SqlClient` from context, so it can be written with a query builder
 - feat: a todo module in `apps/example-base/server-sql`, where completing the last todo closes its list and notifies everyone on it: a chain of reactions, where the durable ones end in a sent or a failed event
 - feat: a `command-errors` Reed rule: a client Command propagates its typed error, names the ones it drops with `Effect.catchTags`, and is matched where it is issued
+- feat: a durable reaction takes the `Schedule` it is retried on, `durable: { retry }`, and the waits between attempts are durable
+- feat: an `error-names` Reed rule: every error class ends in `Error`, has its name as its tag and names one cause, so `InvoiceRejected { reason }` became `InvoiceCustomerMissingError`, `InvoiceTotalInvalidError` and `InvoiceAlreadyExistsError`
+- feat: each base server creates its tables with its own tooling: an effect/sql `Migrator`, effect-qb's `Query.createTable`, and reylo migrations
 - feat: a `will-files` Reed rule with a file kind for each piece of a module, and `table-files` for effect-qb tables
 - docs: a logo, a README and a docs site laid out like Weft's, Warp's and Reed's, introducing commands, events, projections, reactions, modules and call stacks
 - build: the tooling Weft, Warp and Reed share: Reed rules, oxlint, oxfmt, CI, the docs deploy and Renovate

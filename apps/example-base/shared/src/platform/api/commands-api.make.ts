@@ -12,9 +12,13 @@ export const make = () =>
     Effect.fn(function* (handlers) {
       const will = yield* Will
       const issue = (payload: typeof IssueInvoicePayloadSchema.Type) =>
-        Effect.catchTag(will.dispatch(IssueInvoiceCommand, payload), "UnknownCommand", (error) => Effect.die(error))
+        Effect.catchTag(will.dispatch(IssueInvoiceCommand, payload), "UnknownCommandError", (error) =>
+          Effect.die(error)
+        )
       const pay = (invoiceId: string) =>
-        Effect.catchTag(will.dispatch(PayInvoiceCommand, { invoiceId }), "UnknownCommand", (error) => Effect.die(error))
+        Effect.catchTag(will.dispatch(PayInvoiceCommand, { invoiceId }), "UnknownCommandError", (error) =>
+          Effect.die(error)
+        )
       return handlers.handleAll({
         issueInvoice: ({ payload }) => issue(payload),
         payInvoice: ({ params }) => pay(params.id)

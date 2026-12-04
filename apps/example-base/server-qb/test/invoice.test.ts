@@ -51,7 +51,7 @@ describe("the invoice module on effect-qb", () => {
       // Act
       const error = yield* Effect.flip(will.dispatch(PayInvoiceCommand, { invoiceId: "inv_2" }))
       // Assert
-      assert.strictEqual(error._tag, "InvoiceNotOpen")
+      assert.strictEqual(error._tag, "InvoiceNotOpenError")
     }).pipe(Effect.provide(TestLayer))
   )
 })

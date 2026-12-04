@@ -24,14 +24,15 @@ export const CommandErrorsRule = Rule.make({
           import { Command } from "@effect/ui"
           import { Effect, Schema } from "effect"
 
-          export class NoteRejected extends Schema.TaggedError<NoteRejected>()("NoteRejected", {
-            reason: Schema.String
-          }) {}
+          export class NoteTitleMissingError extends Schema.TaggedError<NoteTitleMissingError>()(
+            "NoteTitleMissingError",
+            {}
+          ) {}
 
           export class SaveCommand extends Command.Service<SaveCommand>()("notes/Save", {
             args: { title: Schema.String },
             success: Schema.Void,
-            error: NoteRejected
+            error: NoteTitleMissingError
           }) {
             static readonly layer = this.toLayer(({ title }) =>
               save(title).pipe(Effect.asVoid, Effect.catchTags({ HttpClientError: Effect.die }))

@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from "effect"
-import { NotificationUndeliverable } from "./todo.schema.ts"
+import { NotificationUndeliverableError } from "./todo.schema.ts"
 
 export class TodoNotifier extends Context.Service<
   TodoNotifier,
@@ -7,7 +7,7 @@ export class TodoNotifier extends Context.Service<
     readonly send: (message: {
       readonly recipient: string
       readonly text: string
-    }) => Effect.Effect<void, NotificationUndeliverable>
+    }) => Effect.Effect<void, NotificationUndeliverableError>
   }
 >()("@will/example-base-server-sql/TodoNotifier") {
   static readonly layer = (options: { readonly unreachable: ReadonlyArray<string> }) =>
@@ -17,7 +17,7 @@ export class TodoNotifier extends Context.Service<
         send: ({ recipient, text }) =>
           Effect.gen(function* () {
             if (options.unreachable.includes(recipient)) {
-              return yield* new NotificationUndeliverable({ recipient, reason: `${recipient} can't be reached.` })
+              return yield* new NotificationUndeliverableError({ recipient, reason: `${recipient} can't be reached.` })
             }
             yield* Effect.logInfo(`To ${recipient}: ${text}`)
           })

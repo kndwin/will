@@ -1,6 +1,6 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect, Exit, Layer, Schema } from "effect"
+import { Effect, Exit, Layer, Match, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { Activity, WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
@@ -14,7 +14,9 @@ import * as Module from "../src/platform/module/module.make.ts"
 import { WillMigration } from "../src/platform/will/will.migration.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
-class InvoiceNotOpen extends Schema.TaggedError<InvoiceNotOpen>()("InvoiceNotOpen", { invoiceId: Schema.String }) {}
+class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
+  invoiceId: Schema.String
+}) {}
 
 const InvoiceIssuedEvent = Event.make("InvoiceIssued", {
   payload: { invoiceId: Schema.String, total: Schema.Number },
@@ -39,7 +41,7 @@ const IssueInvoiceCommand = Command.make("IssueInvoice", {
 const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
   events: [InvoicePaidEvent],
-  error: InvoiceNotOpen
+  error: InvoiceNotOpenError
 })
 
 const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
@@ -54,7 +56,7 @@ const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ paylo
     )
     const invoice = rows[0]
     if (invoice === undefined) {
-      return yield* new InvoiceNotOpen({ invoiceId: payload.invoiceId })
+      return yield* new InvoiceNotOpenError({ invoiceId: payload.invoiceId })
     }
     return [InvoicePaidEvent.make({ invoiceId: payload.invoiceId, amount: invoice.total })]
   })
@@ -72,19 +74,29 @@ const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
 
 const sent: Array<string> = []
 
+const flaky = { failures: 0 }
+
 const makeModule = (durable: boolean) => {
   const SendReceiptReaction = Reaction.make("SendReceipt", {
     on: InvoicePaidEvent,
     events: [ReceiptSentEvent],
-    durable
+    durable: Match.value(durable).pipe(
+      Match.when(true, () => ({ retry: Schedule.recurs(2) })),
+      Match.orElse(() => undefined)
+    )
   })
   const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
     Effect.gen(function* () {
-      const send = Effect.sync(() => {
+      const send = Effect.suspend(() => {
+        if (flaky.failures > 0) {
+          flaky.failures -= 1
+          return Effect.fail(new InvoiceNotOpenError({ invoiceId: cause.payload.invoiceId }))
+        }
         sent.push(cause.payload.invoiceId)
+        return Effect.void
       })
       if (durable) {
-        yield* Activity.make({ name: "send-receipt", execute: send })
+        yield* Activity.make({ name: "send-receipt", error: InvoiceNotOpenError, execute: send })
       } else {
         yield* send
       }
@@ -136,7 +148,7 @@ describe("Will", () => {
       const error = yield* Effect.flip(will.dispatch(PayInvoiceCommand, { invoiceId: "missing" }))
       const log = yield* will.log
       // Assert
-      assert.strictEqual(error._tag, "InvoiceNotOpen")
+      assert.strictEqual(error._tag, "InvoiceNotOpenError")
       assert.deepStrictEqual([log.commands.length, log.events.length], [0, 0])
     }).pipe(Effect.provide(makeLayer(false)))
   )
@@ -185,6 +197,26 @@ describe("Will", () => {
         [["SendReceipt", "done"]]
       )
       assert.include(sent, "inv_3")
+    }).pipe(Effect.provide(makeLayer(true)))
+  )
+
+  it.effect("retries a durable reaction on its schedule until it succeeds", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      flaky.failures = 2
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_4", total: 50 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_4" })
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.strictEqual(flaky.failures, 0)
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.tag, row.status]),
+        [["SendReceipt", "done"]]
+      )
+      assert.include(sent, "inv_4")
     }).pipe(Effect.provide(makeLayer(true)))
   )
 })

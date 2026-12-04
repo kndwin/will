@@ -47,7 +47,7 @@ export const InvoicePaidEvent = Event.make("InvoicePaid", {
 export const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
   events: [InvoicePaidEvent],
-  error: InvoiceNotOpen
+  error: InvoiceNotOpenError
 })
 
 // a projection: the only thing an event does
@@ -59,7 +59,7 @@ export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
 export const SendReceiptReaction = Reaction.make("SendReceipt", {
   on: InvoicePaidEvent,
   events: [ReceiptSentEvent],
-  durable: true
+  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
 })
 ```
 

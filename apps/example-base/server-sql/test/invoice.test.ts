@@ -51,7 +51,30 @@ describe("the invoice module", () => {
       // Act
       const error = yield* Effect.flip(will.dispatch(PayInvoiceCommand, { invoiceId: "inv_2" }))
       // Assert
-      assert.strictEqual(error._tag, "InvoiceNotOpen")
+      assert.strictEqual(error._tag, "InvoiceNotOpenError")
+    }).pipe(Effect.provide(TestLayer))
+  )
+
+  it.effect("says precisely why it refuses to issue an invoice", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_3", customer: "Acme", total: 10 })
+      // Act
+      const nobody = yield* Effect.flip(
+        will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_4", customer: " ", total: 10 })
+      )
+      const free = yield* Effect.flip(
+        will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_4", customer: "Acme", total: 0 })
+      )
+      const twice = yield* Effect.flip(
+        will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_3", customer: "Acme", total: 10 })
+      )
+      // Assert
+      assert.deepStrictEqual(
+        [nobody._tag, free._tag, twice._tag],
+        ["InvoiceCustomerMissingError", "InvoiceTotalInvalidError", "InvoiceAlreadyExistsError"]
+      )
     }).pipe(Effect.provide(TestLayer))
   )
 })

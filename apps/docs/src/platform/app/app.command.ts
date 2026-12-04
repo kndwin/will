@@ -1,14 +1,14 @@
 import { Command } from "@effect/ui"
 import { Effect, Schema } from "effect"
-import { AppMessageSchema, CopyPageFailed } from "./app.schema.ts"
+import { AppMessageSchema, CopyPageFailedError } from "./app.schema.ts"
 
 export class CopyPageCommand extends Command.Service<CopyPageCommand>()("will/docs/CopyPage", {
   args: { text: Schema.String },
   success: Schema.Void,
-  error: CopyPageFailed
+  error: CopyPageFailedError
 }) {
   static readonly layer = this.toLayer(({ text }) =>
-    Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => new CopyPageFailed() })
+    Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => new CopyPageFailedError() })
   )
 }
 

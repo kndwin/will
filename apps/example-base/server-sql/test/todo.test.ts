@@ -87,7 +87,7 @@ describe("the todo module", () => {
         will.dispatch(AddTodoCommand, { todoId: "t2", listId: "launch", title: "One more", assignee: "bo" })
       )
       // Assert
-      assert.strictEqual(error._tag, "TodoRejected")
+      assert.strictEqual(error._tag, "TodoListCompleteError")
     }).pipe(Effect.provide(TestLayer))
   )
 })

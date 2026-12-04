@@ -9,7 +9,9 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
   declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`.
 - `apps/example-base`: invoices on Will alone, on SQLite.
-  - `shared`: the events, commands, reaction, HTTP API (a `commands` group and a `queries` group) and migration.
+  - `shared`: the events, commands, reaction, errors and HTTP API (a `commands` group and a `queries` group). No
+    migration: each server creates the tables with its own tooling (an effect/sql `Migrator`, effect-qb's
+    `Query.createTable` over the `*.table.ts`, and `reylo migrate` over `reylo/schema.sql`).
   - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, projections and `*.query.ts` reads, written
     with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
   - `client`: the effect-ui client. `WILL_API_URL` picks the server.
@@ -25,11 +27,13 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 ## The model
 
 - A command kicks off events. Every event is tied back to a command.
-- A reaction triggers off an event and returns new events. It is optionally durable (`effect/workflow`).
+- A reaction triggers off an event and returns new events. It is optionally durable (`effect/workflow`):
+  `durable: { retry }` takes the `Schedule` a failed run is retried on.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent.
 - Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.
-- After changing a `.sql` file in `server-reylo`, run `pnpm --filter @will/example-base-server-reylo generate`.
+- After changing a `.sql` file or `reylo/schema.sql` in `server-reylo`, run
+  `pnpm --filter @will/example-base-server-reylo generate` (after a schema change, `reylo migrate new <name>` first).
 
 ## Conventions
 
@@ -45,6 +49,8 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
 - No comments, no ternaries (use `Match` from `effect`), braces on every `if` and `for`.
 - The file kind decides how its functions are named (`function-names`): `get…` in a `*.pure.ts`, `map…To…` in a
   `*.pure.map.ts`, `is…`/`has…` in a `*.pure.predicate.ts`.
+- An error class ends in `Error`, its tag is its name, and it names one cause (`error-names`):
+  `InvoiceTotalInvalidError`, not `InvoiceRejected { reason }`. The text a person reads is written where it is matched.
 - A client Command propagates its typed error (`command-errors`): no `Effect.match` or `Effect.catch` in a
   `*.command.ts`. Drop the errors it can't have with `Effect.catchTags`, and use `Command.match` in the update.
 - Tests are written as `// Arrange`, `// Act`, `// Assert`.

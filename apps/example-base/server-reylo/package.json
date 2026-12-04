@@ -9,8 +9,9 @@
     "./invoice-module": "./src/feature/invoice/invoice.module.ts"
   },
   "scripts": {
-    "dev": "bun src/main.ts",
-    "generate": "rm -f reylo/dev.db && DATABASE_FILE=reylo/dev.db bun reylo/migrate.ts && reylo generate typescript 'src/**/*.sql' --out src/platform/query/query.generated.ts",
+    "migrate": "reylo migrate deploy --url sqlite:${DATABASE_FILE:-will-invoices-reylo.db}",
+    "dev": "pnpm migrate && bun src/main.ts",
+    "generate": "reylo migrate dev && reylo generate typescript 'src/**/*.sql' --out src/platform/query/query.generated.ts",
     "test": "vitest run"
   },
   "dependencies": {

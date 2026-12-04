@@ -20,7 +20,7 @@ export const commandCode = `import * as Command from "@will/core/command"
 import { Schema } from "effect"
 import { InvoicePaidEvent } from "./invoice.event.ts"
 
-export class InvoiceNotOpen extends Schema.TaggedError<InvoiceNotOpen>()("InvoiceNotOpen", {
+export class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
   invoiceId: Schema.String
 }) {}
 
@@ -32,13 +32,13 @@ export const PayInvoiceCommand = Command.make("PayInvoice", {
   // the only events this command may write
   events: [InvoicePaidEvent],
 
-  error: InvoiceNotOpen
+  error: InvoiceNotOpenError
 })`
 
 export const commandHandlerCode = `import * as CommandHandler from "@will/core/command-handler"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { InvoiceNotOpen, PayInvoiceCommand } from "./invoice.command.ts"
+import { InvoiceNotOpenError, PayInvoiceCommand } from "./invoice.command.ts"
 import { InvoicePaidEvent } from "./invoice.event.ts"
 
 export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
@@ -52,7 +52,7 @@ export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, (
     \`)
     const invoice = rows[0]
     if (invoice === undefined) {
-      return yield* new InvoiceNotOpen({ invoiceId: payload.invoiceId })
+      return yield* new InvoiceNotOpenError({ invoiceId: payload.invoiceId })
     }
 
     // a command answers with events, never with a write
@@ -83,6 +83,7 @@ export const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
 }))`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
+import { Schedule } from "effect"
 import { InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
 
 export const SendReceiptReaction = Reaction.make("SendReceipt", {
@@ -93,8 +94,8 @@ export const SendReceiptReaction = Reaction.make("SendReceipt", {
   // the only events it may return
   events: [ReceiptSentEvent],
 
-  // run it as a workflow, so a crash resumes it
-  durable: true
+  // run it as a workflow: a crash resumes it, a failure retries on this schedule
+  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
 })`
 
 export const reactionHandlerCode = `import * as ReactionHandler from "@will/core/reaction-handler"

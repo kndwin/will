@@ -25,7 +25,7 @@ export const InvoiceBoard = InvoiceBoardDef.make({
       LoadCommand.make({}).pipe(
         Command.match({
           onSuccess: (result) => InvoiceBoardMessageSchema.Loaded(result),
-          onFailure: (error) => InvoiceBoardMessageSchema.Failed({ reason: error.reason })
+          onFailure: () => InvoiceBoardMessageSchema.Failed({ reason: "The server didn't answer." })
         })
       )
     ),

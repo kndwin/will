@@ -8,10 +8,22 @@ import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-share
 import { InvoicesQuery } from "../src/feature/invoice/invoice.query.ts"
 import { InvoiceModule } from "../src/feature/invoice/invoice.module.ts"
 import * as Server from "../src/platform/server/server.make.ts"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+const Database = Layer.unwrap(
+  Effect.sync(() => {
+    const filename = join(mkdtempSync(join(tmpdir(), "will-reylo-")), "invoices.db")
+    execFileSync("pnpm", ["exec", "reylo", "migrate", "deploy", "--url", `sqlite:${filename}`])
+    return SqliteClient.layer({ filename })
+  })
+)
 
 const TestLayer = Server.makeWill().pipe(
   Layer.provideMerge(Layer.effectDiscard(Server.makeMigration())),
-  Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" }))
+  Layer.provideMerge(Database)
 )
 
 describe("the invoice module on reylo", () => {
@@ -51,7 +63,7 @@ describe("the invoice module on reylo", () => {
       // Act
       const error = yield* Effect.flip(will.dispatch(PayInvoiceCommand, { invoiceId: "inv_2" }))
       // Assert
-      assert.strictEqual(error._tag, "InvoiceNotOpen")
+      assert.strictEqual(error._tag, "InvoiceNotOpenError")
     }).pipe(Effect.provide(TestLayer))
   )
 })

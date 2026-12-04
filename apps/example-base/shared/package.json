@@ -2,7 +2,7 @@
   "name": "@will/example-base-shared",
   "version": "0.0.0",
   "private": true,
-  "description": "What the invoices example's three servers and its clients share: the events, the commands, the reaction, the HTTP API and the tables' migration.",
+  "description": "What the invoices example's three servers and its clients share: the events, the commands, the reaction, and the HTTP API.",
   "type": "module",
   "exports": {
     "./app-http-api": "./src/platform/api/app.http-api.ts",
@@ -12,8 +12,7 @@
     "./invoice-event": "./src/feature/invoice/invoice.event.ts",
     "./invoice-command": "./src/feature/invoice/invoice.command.ts",
     "./invoice-reaction": "./src/feature/invoice/invoice.reaction.ts",
-    "./invoice-reaction-handler": "./src/feature/invoice/invoice.reaction-handler.ts",
-    "./invoice-migration": "./src/feature/invoice/invoice.migration.ts"
+    "./invoice-reaction-handler": "./src/feature/invoice/invoice.reaction-handler.ts"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests"

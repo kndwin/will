@@ -43,7 +43,7 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "By default a reaction is a plain Effect. With durable: true it runs as a Workflow from effect/workflow, keyed by the event it reacts to, and each side effect inside it is an Activity. If the process dies half way, the workflow resumes and finished activities are not run again."
+          text: "By default a reaction is a plain Effect. With durable: { retry } it runs as a Workflow from effect/workflow, keyed by the event it reacts to, and each side effect inside it is an Activity. If the process dies half way, the workflow resumes and finished activities are not run again. If the handler fails, it is run again on the retry Schedule, and the waits between attempts are durable too."
         },
         {
           _tag: "Table",

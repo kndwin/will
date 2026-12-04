@@ -1,7 +1,12 @@
 import * as CommandHandler from "@will/core/command-handler"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { InvoiceIssuedEvent, InvoicePaidEvent } from "@will/example-base-shared/invoice-event"
-import { InvoiceNotOpen, InvoiceRejected } from "@will/example-base-shared/invoice-schema"
+import {
+  InvoiceAlreadyExistsError,
+  InvoiceCustomerMissingError,
+  InvoiceNotOpenError,
+  InvoiceTotalInvalidError
+} from "@will/example-base-shared/invoice-schema"
 import { Effect } from "effect"
 import { Query } from "effect-qb"
 import * as QbSql from "../../platform/qb-sql/qb-sql.make.ts"
@@ -11,10 +16,10 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
   Effect.gen(function* () {
     const customer = payload.customer.trim()
     if (customer === "") {
-      return yield* new InvoiceRejected({ reason: "An invoice needs a customer." })
+      return yield* new InvoiceCustomerMissingError({ invoiceId: payload.invoiceId })
     }
     if (!(payload.total > 0)) {
-      return yield* new InvoiceRejected({ reason: "An invoice's total must be more than zero." })
+      return yield* new InvoiceTotalInvalidError({ invoiceId: payload.invoiceId, total: payload.total })
     }
     const existing = yield* Effect.orDie(
       QbSql.makeRun(
@@ -25,7 +30,7 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
       )
     )
     if (existing.length > 0) {
-      return yield* new InvoiceRejected({ reason: `${payload.invoiceId} already exists.` })
+      return yield* new InvoiceAlreadyExistsError({ invoiceId: payload.invoiceId })
     }
     return [InvoiceIssuedEvent.make({ invoiceId: payload.invoiceId, customer, total: payload.total })]
   })
@@ -43,7 +48,7 @@ export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, (
     )
     const invoice = rows[0]
     if (invoice === undefined) {
-      return yield* new InvoiceNotOpen({ invoiceId: payload.invoiceId })
+      return yield* new InvoiceNotOpenError({ invoiceId: payload.invoiceId })
     }
     return [InvoicePaidEvent.make({ invoiceId: payload.invoiceId, amount: invoice.total })]
   })

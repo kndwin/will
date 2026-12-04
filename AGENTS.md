@@ -45,6 +45,8 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
 - No comments, no ternaries (use `Match` from `effect`), braces on every `if` and `for`.
 - The file kind decides how its functions are named (`function-names`): `get…` in a `*.pure.ts`, `map…To…` in a
   `*.pure.map.ts`, `is…`/`has…` in a `*.pure.predicate.ts`.
+- A client Command propagates its typed error (`command-errors`): no `Effect.match` or `Effect.catch` in a
+  `*.command.ts`. Drop the errors it can't have with `Effect.catchTags`, and use `Command.match` in the update.
 - Tests are written as `// Arrange`, `// Act`, `// Assert`.
 
 ## Before you push

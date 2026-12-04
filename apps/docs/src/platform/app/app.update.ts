@@ -5,6 +5,7 @@ import { ClearCopiedPageCommand, CopyPageCommand } from "./app.command.ts"
 import type { AppDef } from "./app.component.ts"
 import { getPageMarkdown } from "../markdown/markdown.pure.ts"
 import { AppRoute } from "./app.route.ts"
+import { AppMessageSchema } from "./app.schema.ts"
 
 export const update = (def: typeof AppDef) =>
   def.update({
@@ -14,7 +15,16 @@ export const update = (def: typeof AppDef) =>
     PressedCopyPage: ($) =>
       Match.value(getPageMarkdown({ route: $.model.route })).pipe(
         Match.when(undefined, () => $.model),
-        Match.orElse((text) => $.run(CopyPageCommand.make({ text })))
+        Match.orElse((text) =>
+          $.run(
+            CopyPageCommand.make({ text }).pipe(
+              Command.match({
+                onSuccess: () => AppMessageSchema.CopiedPage(),
+                onFailure: () => AppMessageSchema.CopyPageFailed()
+              })
+            )
+          )
+        )
       ),
     CopiedPage: ($) => $.evolve({ copied: true }).run(ClearCopiedPageCommand.make({})),
     CopyPageFailed: ($) => $.model,

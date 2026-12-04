@@ -1,3 +1,4 @@
+import { Command } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { LoadCommand } from "./invoice-board.command.ts"
 import { InvoiceBoardMessageSchema, InvoiceBoardModelSchema } from "./invoice-board.schema.ts"
@@ -20,7 +21,14 @@ export const InvoiceBoard = InvoiceBoardDef.make({
       customer: "",
       total: "",
       error: ""
-    }).run(LoadCommand.make({})),
+    }).run(
+      LoadCommand.make({}).pipe(
+        Command.match({
+          onSuccess: (result) => InvoiceBoardMessageSchema.Loaded(result),
+          onFailure: (error) => InvoiceBoardMessageSchema.Failed({ reason: error.reason })
+        })
+      )
+    ),
   update: update(InvoiceBoardDef),
   view: view(InvoiceBoardDef),
   subscriptions: subscriptions(InvoiceBoardDef)

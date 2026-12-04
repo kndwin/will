@@ -14,7 +14,6 @@ export const InvoiceBoard = InvoiceBoardDef.make({
   init: () => ({
     status: "loading",
     invoices: [],
-    log: { commands: [], events: [], reactions: [] },
     customer: "",
     total: "",
     error: ""

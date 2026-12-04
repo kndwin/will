@@ -12,11 +12,9 @@ import { HttpApiBuilder } from "effect/http-api"
 import { Migrator } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import { InvoiceShapeSource } from "../../feature/invoice/invoice.shape-source.ts"
-import { CommandShapeSource, EventShapeSource, ReactionShapeSource } from "../../feature/log/log.shape-source.ts"
 import { AppApi } from "../api/app.http-api.ts"
 
-export const makeShapes = () =>
-  ShapeSources.layer([InvoiceShapeSource, CommandShapeSource, EventShapeSource, ReactionShapeSource])
+export const makeShapes = () => ShapeSources.layer([InvoiceShapeSource])
 
 export const makeMigration = () =>
   Migrator.make<never>({})({

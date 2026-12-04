@@ -12,9 +12,13 @@ export const InvoiceBoardModelSchema = Schema.Struct({
   error: Schema.String
 })
 
+export const InvoiceBoardLoadedSchema = Schema.Struct({ invoices: Schema.Array(InvoiceRowSchema), log: LogSchema })
+
+export class LoadFailed extends Schema.TaggedError<LoadFailed>()("LoadFailed", { reason: Schema.String }) {}
+
 export const InvoiceBoardMessageSchema = UiSchema.TaggedEnum({
   Ticked: {},
-  Loaded: { invoices: Schema.Array(InvoiceRowSchema), log: LogSchema },
+  Loaded: InvoiceBoardLoadedSchema.fields,
   ChangedCustomer: { value: Schema.String },
   ChangedTotal: { value: Schema.String },
   PressedIssue: {},

@@ -75,11 +75,7 @@ export const modulesPage: typeof PageSchema.Type = {
               "invoice.query.ts: an Effect that selects from the tables and writes nothing.",
               "apps/example-base"
             ],
-            [
-              "A shape",
-              "invoice.shape.ts: Warp streams the rows, and the log's tables, to the client.",
-              "apps/example-warp"
-            ]
+            ["A shape", "invoice.shape.ts: Warp streams the projected table's rows to the client.", "apps/example-warp"]
           ]
         },
         {

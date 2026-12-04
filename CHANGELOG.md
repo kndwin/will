@@ -6,7 +6,7 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 - feat: `@will/core`, with `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`, and `Will.layer`, which runs a command, its events and their projections in one transaction and records every call stack
 - feat: `apps/example-base`, invoices on Will with three servers that write the same module with effect/sql, effect-qb and reylo, and an effect-ui client
-- feat: `apps/example-warp`, the same module where the server only takes commands and every read is a Warp shape
+- feat: `apps/example-warp`, the same module where the server only takes commands and every read is a Warp shape over the projected table, not over Will's own tables
 - feat: reads stay outside Will: each base server has a `*.query.ts` over the tables, and the HTTP API is split into a `commands` and a `queries` group
 - feat: a projection's handler may use the `SqlClient` from context, so it can be written with a query builder
 - feat: a todo module in `apps/example-base/server-sql`, where completing the last todo closes its list and notifies everyone on it: a chain of reactions, where the durable ones end in a sent or a failed event

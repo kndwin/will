@@ -2,12 +2,11 @@
   "name": "@will/example-warp-server",
   "version": "0.0.0",
   "private": true,
-  "description": "The invoices example with Warp: Will takes the commands, and the tables it projects to and its log are read as live shapes.",
+  "description": "The invoices example with Warp: Will takes the commands, and the table its events project to is read as a live shape.",
   "type": "module",
   "exports": {
     "./app-http-api": "./src/platform/api/app.http-api.ts",
-    "./invoice-shape": "./src/feature/invoice/invoice.shape.ts",
-    "./log-shape": "./src/feature/log/log.shape.ts"
+    "./invoice-shape": "./src/feature/invoice/invoice.shape.ts"
   },
   "scripts": {
     "dev": "bun src/main.ts",

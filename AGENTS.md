@@ -14,7 +14,7 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
     with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
   - `client`: the effect-ui client. `WILL_API_URL` picks the server.
 - `apps/example-warp/{server,client}`: the same module with Warp. The server has the `commands` group only; every read
-  is a shape over the invoices and Will's log.
+  is a shape over the table the events project to, never over Will's own tables.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
 - `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.command.ts`,

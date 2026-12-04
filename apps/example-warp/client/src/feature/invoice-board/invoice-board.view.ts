@@ -2,12 +2,10 @@ import { Match } from "effect"
 import { Button } from "../../platform/ui/button.ts"
 import { Input } from "../../platform/ui/input.ts"
 import { Layout, LayoutContent, LayoutHeader } from "../../platform/ui/layout.ts"
-import { Section } from "../../platform/ui/section.ts"
 import { Separator } from "../../platform/ui/separator.ts"
 import { HStack, VStack } from "../../platform/ui/stack.ts"
 import { Text } from "../../platform/ui/text.ts"
 import type { InvoiceBoardDef } from "./invoice-board.component.ts"
-import { getStackTexts } from "./invoice-board.pure.ts"
 import { type InvoiceBoardModelSchema, InvoiceBoardMessageSchema as Msg } from "./invoice-board.schema.ts"
 
 const getStatusLabel = (model: typeof InvoiceBoardModelSchema.Type) =>
@@ -89,20 +87,6 @@ export const view = (def: typeof InvoiceBoardDef) =>
                   )
                 )
             )
-          ),
-          Separator(h),
-          Text(h.h2, { size: "3", weight: "semibold" }).children("Call stacks"),
-          Text(h.p, { size: "1", tone: "muted" }).children(
-            "Each command the server ran, with the events it wrote and the reactions they set off, streamed from the log."
-          ),
-          ...getStackTexts({ log: model.log, limit: 6 }).map((stack) =>
-            Section(h.div, { surface: "card", pad: "3" })
-              .key(stack.id)
-              .children(
-                Text(h.pre, { size: "1", mono: true })
-                  .attr("style", "margin: 0; overflow-x: auto;")
-                  .children(stack.text)
-              )
           )
         )
       )

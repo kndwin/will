@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --port 5191",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",

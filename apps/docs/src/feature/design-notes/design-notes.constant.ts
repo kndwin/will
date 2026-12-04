@@ -62,7 +62,7 @@ export const designNotesPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Will started on Effect's EventLog and moved off it. That log is built for local-first sync, where a journal converges later, and its events carry a result and an error, which makes them closer to commands than to facts. Will's events are its own, one value each, and its log is three tables, will_commands, will_events and will_reactions, in the same database as the tables the events project to. That is what lets a command, its events and their rows commit in one transaction, and it means the log can be read, joined and synced like any other table."
+          text: "Will started on Effect's EventLog and moved off it. That log is built for local-first sync, where a journal converges later, and its events carry a result and an error, which makes them closer to commands than to facts. Will's events are its own, one value each, and its log is three tables, will_commands, will_events and will_reactions, in the same database as the tables the events project to. That is what lets a command, its events and their rows commit in one transaction. The log's tables are Will's own: an app reads and syncs the tables its events project to, not the log."
         }
       ]
     },

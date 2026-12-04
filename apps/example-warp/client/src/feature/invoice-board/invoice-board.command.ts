@@ -14,15 +14,7 @@ export class IssueCommand extends Command.Service<IssueCommand>()("invoices/Issu
       return ({ customer, total }) =>
         api.commands
           .issueInvoice({ payload: { invoiceId: `inv_${crypto.randomUUID().slice(0, 8)}`, customer, total } })
-          .pipe(
-            Effect.asVoid,
-            Effect.catch((error) => {
-              if (error._tag === "InvoiceRejected") {
-                return Effect.fail(error)
-              }
-              return Effect.die(error)
-            })
-          )
+          .pipe(Effect.asVoid, Effect.catchTags({ HttpClientError: Effect.die, SchemaError: Effect.die }))
     })
   )
 }
@@ -36,15 +28,9 @@ export class PayCommand extends Command.Service<PayCommand>()("invoices/Pay", {
     Effect.gen(function* () {
       const api = yield* AppClient
       return ({ id }) =>
-        api.commands.payInvoice({ params: { id } }).pipe(
-          Effect.asVoid,
-          Effect.catch((error) => {
-            if (error._tag === "InvoiceNotOpen") {
-              return Effect.fail(error)
-            }
-            return Effect.die(error)
-          })
-        )
+        api.commands
+          .payInvoice({ params: { id } })
+          .pipe(Effect.asVoid, Effect.catchTags({ HttpClientError: Effect.die, SchemaError: Effect.die }))
     })
   )
 }

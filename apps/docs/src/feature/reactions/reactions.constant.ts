@@ -11,7 +11,7 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Effect's EventLog has events and handlers. Will adds the step between one event and the next: Reaction.make names the event it runs after and the events it may return, and Reaction.handler does the work."
+          text: "A reaction is the step between one event and the next: Reaction.make names the event it runs after and the events it may return, and ReactionHandler.make does the work."
         },
         { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
         {
@@ -43,14 +43,14 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "By default a reaction is a plain Effect. With durable: true it runs as a Workflow from effect/workflow, keyed by the event it reacts to, and each side effect inside it is an Activity. If the process dies half way, the workflow resumes and finished activities are not run again."
+          text: "By default a reaction is a plain Effect. With durable: { retry } the runtime runs the handler once per event: a handler that finished is never run again for that event, and one that failed is run again on the retry Schedule. The handler itself stays a plain Effect and never mentions how. Today the runtime does this with a Workflow from effect/workflow, keyed by the event, with the handler as its one Activity."
         },
         {
           _tag: "Table",
           columns: ["", "Plain", "Durable"],
           rows: [
-            ["Runs as", "an Effect", "a Workflow, with Activities"],
-            ["After a crash", "runs again from the start", "resumes after the last finished activity"],
+            ["Runs as", "an Effect", "the same Effect, inside a Workflow the runtime owns"],
+            ["After a failure", "is recorded as failed", "is retried on its Schedule"],
             ["Good for", "work that is cheap and safe to repeat", "payments, mail, anything slow or costly to repeat"]
           ]
         }
@@ -62,6 +62,19 @@ export const reactionsPage: typeof PageSchema.Type = {
         {
           _tag: "Text",
           text: "An event returned by a reaction carries the command id of the event that set the reaction off, and names that reaction and event as its cause. However many reactions deep the work goes, it stays attached to the command that began it."
+        }
+      ]
+    },
+    {
+      heading: "Failing is an event too",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "A reaction answers with events either way. Declare the event for when it worked and the event for when it didn't, and return the one that happened: NotifyAssignee may write NotificationSent or NotificationFailed. A failure that is a fact, such as an address that can't be reached, is then in the log and in a table, and another reaction can run after it. Only a failure nobody planned for leaves the reaction marked failed with no event."
+        },
+        {
+          _tag: "Text",
+          text: "This works the same when the reaction is durable: the handler catches the typed error and returns the failed event, and the runtime records that result."
         }
       ]
     }

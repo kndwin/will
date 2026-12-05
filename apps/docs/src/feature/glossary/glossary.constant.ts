@@ -24,8 +24,8 @@ export const glossaryPage: typeof PageSchema.Type = {
             },
             {
               name: "Event",
-              signature: "effect/eventlog",
-              text: "A fact, named in the past tense: Effect's own Event, in an EventGroup. In Will it is only written by a command or a reaction."
+              signature: "@will/core/event",
+              text: "A fact, named in the past tense, made with Event.make. It is only written by a command or a reaction."
             },
             {
               name: "Projection",

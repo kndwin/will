@@ -3,7 +3,7 @@ import { statusText } from "../../platform/example/example.constant.ts"
 
 export const designNotesPage: typeof PageSchema.Type = {
   title: "Design notes",
-  summary: "What Will takes from Effect, the two things it adds, the constraint it leans on, and what isn't built yet.",
+  summary: "What Will takes from Effect, the two things it adds, the constraint it leans on, and what is built so far.",
   sections: [
     {
       heading: "Status",
@@ -16,12 +16,7 @@ export const designNotesPage: typeof PageSchema.Type = {
           _tag: "Table",
           columns: ["Piece", "From", "Used for"],
           rows: [
-            ["Event, EventGroup", "effect/eventlog", "Defining events: tag, payload and primary key."],
-            [
-              "EventLog, EventJournal",
-              "effect/eventlog",
-              "Appending events and running their handlers in one transaction."
-            ],
+            ["SqlClient, Migrator", "effect/sql", "The log's own tables, and the transaction a command runs in."],
             ["Workflow, Activity", "effect/workflow", "Durable reactions."],
             ["Schema", "effect", "Every payload and error."]
           ]
@@ -42,7 +37,7 @@ export const designNotesPage: typeof PageSchema.Type = {
             {
               label: "after events",
               title: "Reaction",
-              text: "Triggers off an event and returns new events. Optionally durable, as a workflow with activities."
+              text: "Triggers off an event and returns new events. Optionally durable: run once per event and retried on a schedule, which the runtime does with effect/workflow."
             },
             {
               label: "on events",
@@ -63,16 +58,33 @@ export const designNotesPage: typeof PageSchema.Type = {
       ]
     },
     {
-      heading: "Not built yet",
+      heading: "Where the log lives",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Will started on Effect's EventLog and moved off it. That log is built for local-first sync, where a journal converges later, and its events carry a result and an error, which makes them closer to commands than to facts. Will's events are its own, one value each, and its log is three tables, will_commands, will_events and will_reactions, in the same database as the tables the events project to. That is what lets a command, its events and their rows commit in one transaction. The log's tables are Will's own: an app reads and syncs the tables its events project to, not the log."
+        }
+      ]
+    },
+    {
+      heading: "What is built",
       blocks: [
         {
           _tag: "Table",
           columns: ["Piece", "State"],
           rows: [
-            ["@will/core: Command, Projection, Reaction, Module", "Designed. The docs show the intended API."],
-            ["Recording command ids and causes on events", "Designed."],
-            ["Checking a module's call stacks as a graph", "Designed."],
-            ["Rebuilding a table by replaying its projection", "Designed."]
+            ["@will/core: Command, Projection, Reaction, Module, Will", "Built, in packages/core. Not published yet."],
+            [
+              "Recording command ids and causes on events",
+              "Built: every event row carries its command and, if it has one, its reaction."
+            ],
+            [
+              "Checking a module's call stacks as a graph",
+              "Built: Will.layer rejects an event nothing projects and a reaction loop."
+            ],
+            ["Durable reactions", "Built on effect/workflow. The examples use the in-memory engine."],
+            ["Reads", "Not Will's: a query file over the tables, or a Warp shape."],
+            ["Rebuilding a table by replaying its projection", "Not built."]
           ]
         }
       ]

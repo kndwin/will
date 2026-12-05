@@ -12,16 +12,18 @@
   <a href="https://will.kndwin.dev/guide/call-stacks">Call stacks</a>
 </p>
 
-Will builds on Effect's [`EventLog`](https://effect.website/docs/v4/api/effect/eventlog/Event) and adds two things to
-its events:
+Will is event sourcing for [Effect](https://effect.website) with two things around each event:
 
 - a **command**, which kicks off events. Every event is tied back to the command that began it.
-- a **reaction**, which triggers off an event and returns new events. It can be made durable, as a workflow with
-  activities.
+- a **reaction**, which triggers off an event and returns new events. It can be made durable: run once per
+  event and retried on a schedule.
 
 A module writes commands and events where it used to write a repository and a service. Events only project to tables,
 so a command's events and the rows they write commit in one transaction: this is event sourcing, and a read after a
 write still sees it.
+
+Will owns the writes and nothing else. A read is a plain query over the tables, or a
+[Warp](https://github.com/kndwin/warp) shape that streams them, and never goes through Will.
 
 Will sits beside [Weft](https://github.com/kndwin/weft), a themeable design system,
 [Warp](https://github.com/kndwin/warp), an Effect-native sync engine, and [Reed](https://github.com/kndwin/reed),
@@ -29,36 +31,35 @@ conventions as code.
 
 ## Status
 
-Will is a design, not a package yet. Nothing is published, and the code below and in the docs is the API as it is
-meant to read, which can still change. Events are the real thing: they are Effect's own, from `effect/eventlog`.
+Will is early. `@will/core` is in `packages/core` and runs the two example apps, but it is not published yet and its
+API can still change.
 
 ## How it fits
 
 ```ts
-// the facts, as an Effect EventGroup
-export const InvoiceEvents = EventGroup.empty.add({
-  tag: "InvoicePaid",
-  primaryKey: (payload) => payload.invoiceId,
-  payload: Schema.Struct({ invoiceId: Schema.String, amount: Schema.Number })
+// a fact
+export const InvoicePaidEvent = Event.make("InvoicePaid", {
+  payload: { invoiceId: Schema.String, amount: Schema.Number },
+  key: (payload) => payload.invoiceId
 })
 
 // a command: read the tables, decide, return events
-export const PayInvoice = Command.make("PayInvoice", {
+export const PayInvoiceCommand = Command.make("PayInvoice", {
   payload: { invoiceId: Schema.String },
-  events: InvoiceEvents,
-  error: InvoiceNotOpen
+  events: [InvoicePaidEvent],
+  error: InvoiceNotOpenError
 })
 
 // a projection: the only thing an event does
-export const InvoiceProjection = Projection.make(InvoiceEvents, (sql) => ({
+export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
   InvoicePaid: ({ payload }) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
 }))
 
 // a reaction: after an event, side effects, then new events
-export const SendReceipt = Reaction.make("SendReceipt", {
-  on: [InvoiceEvents, "InvoicePaid"],
-  events: ReceiptEvents,
-  durable: true
+export const SendReceiptReaction = Reaction.make("SendReceipt", {
+  on: InvoicePaidEvent,
+  events: [ReceiptSentEvent],
+  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
 })
 ```
 
@@ -68,7 +69,7 @@ Together they declare a call stack, and every recorded event carries the command
 PayInvoice                       command
 └─ InvoicePaid                   event     → invoices
    └─ SendReceipt                reaction  durable
-      └─ ReceiptSent             event     → receipts
+      └─ ReceiptSent             event     → invoices
 ```
 
 That is the point of the design. A feature becomes one tree to get right, with one small job at each node, so a
@@ -77,19 +78,21 @@ coding agent writes more correct code by writing the correct call stack. See
 
 ## The pieces
 
-| piece      | what it does                                                                   | from              |
-| :--------- | :----------------------------------------------------------------------------- | :---------------- |
-| Event      | a fact, with a tag, a payload Schema and a primary key                         | `effect/eventlog` |
-| Command    | reads tables, decides, and returns events or fails                             | Will              |
-| Projection | writes an event into tables, in the transaction that appends it                | Will              |
-| Reaction   | runs after an event, does side effects, returns new events; optionally durable | Will              |
-| Module     | a named set of the four, in place of a repository and a service                | Will              |
+| piece      | what it does                                                                   |
+| :--------- | :----------------------------------------------------------------------------- |
+| Event      | a fact, with a tag, a payload Schema and a key                                 |
+| Command    | reads tables, decides, and returns events or fails                             |
+| Projection | writes an event into tables, in the transaction that appends it                |
+| Reaction   | runs after an event, does side effects, returns new events; optionally durable |
+| Module     | a named set of the four, in place of a repository and a service                |
 
 ## Apps
 
-| app         | what it is                                                                                                            |
-| :---------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `apps/docs` | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft) |
+| app                 | what it is                                                                                                                                                                                                                                                                                                                           |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/docs`         | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft)                                                                                                                                                                                                                |
+| `apps/example-base` | invoices on Will alone. `shared` holds the events, commands and HTTP API; `server-sql`, `server-qb` and `server-reylo` write the same handlers, projections and queries with effect/sql, [effect-qb](https://github.com/relsunkaev/effect-qb) and [reylo](https://reylo.dev); the effect-ui `client` shows each command's call stack |
+| `apps/example-warp` | the same module with [Warp](https://github.com/kndwin/warp): the `server` takes commands and serves the invoices table as a shape, and the `client` reads it live                                                                                                                                                                    |
 
 ## Develop
 
@@ -98,6 +101,12 @@ Scripts run on Bun, which is installed as a dev dependency.
 ```bash
 pnpm install
 pnpm docs            # the docs, at http://localhost:5180
+pnpm --filter @will/example-base-server-sql dev     # the invoices API on effect/sql, at http://localhost:3100
+pnpm --filter @will/example-base-server-qb dev      # on effect-qb, at http://localhost:3102
+pnpm --filter @will/example-base-server-reylo dev   # on reylo, at http://localhost:3103
+pnpm --filter @will/example-base-client dev         # the client, at http://localhost:5190 (WILL_API_URL picks the server)
+pnpm --filter @will/example-warp-server dev         # the same on Warp, at http://localhost:3101
+pnpm --filter @will/example-warp-client dev         # its client, at http://localhost:5191
 pnpm reed dev        # browse the rules, where they apply and what they find
 pnpm run ci          # format, lint, typecheck, tests, rule tests and build
 ```

@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - apps/docs
+  - apps/*/*
 
 blockExoticSubdeps: false
 
@@ -11,7 +12,12 @@ allowBuilds:
   msgpackr-extract: false
   workerd: false
 
+peerDependencyRules:
+  allowedVersions:
+    effect-qb>effect: "4"
+
 overrides:
+  "@warp/schema": "github:kndwin/warp#db2130de43136193d13c82fb7fe619d237da6eb2&path:/packages/schema"
   "@effect/platform-node@4.0.0>@effect/platform-node-shared": 4.0.0
 
 minimumReleaseAgeExclude:
@@ -60,4 +66,5 @@ minimumReleaseAgeExclude:
   - "@effect/platform-node-shared@4.2.0"
   - "@effect/platform-node@4.2.0"
   - "@effect/vitest@4.2.0"
+  - "@effect/sql-sqlite-node@4.2.0"
   - effect@4.2.0

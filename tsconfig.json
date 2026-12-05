@@ -12,9 +12,15 @@
     "apps/docs/vitest.config.ts",
     "apps/docs/vite.config.ts",
     "apps/docs/weft.config.ts",
+    "apps/*/*/src",
+    "apps/*/*/test",
+    "apps/*/*/vitest.config.ts",
+    "apps/*/*/vite.config.ts",
+    "apps/*/*/weft.config.ts",
     "tools",
     "+reed/**/*.ts",
     "reed.config.ts",
     "oxlint.config.ts"
-  ]
+  ],
+  "exclude": ["apps/example-base/server-qb"]
 }

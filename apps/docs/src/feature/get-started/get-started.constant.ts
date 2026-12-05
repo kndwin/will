@@ -63,7 +63,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Mark it durable and it runs as a workflow, with its side effects as activities."
+          text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Mark it durable and the runtime runs it once per event and retries it on a schedule; the handler stays a plain Effect."
         },
         { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
         { _tag: "Code", title: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" }

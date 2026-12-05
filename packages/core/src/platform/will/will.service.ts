@@ -108,6 +108,11 @@ export class Will extends Context.Service<
         const finish = (reactionId: string, exit: { readonly status: string; readonly error: string | null }) =>
           sql`UPDATE will_reactions SET status = ${exit.status}, error = ${exit.error} WHERE id = ${reactionId}`
 
+        const withNumericTime = (row: object) => ({
+          ...row,
+          createdAt: Number((row as { createdAt: unknown }).createdAt)
+        })
+
         const workflows = new Map<string, Workflow.Any>()
 
         const runHandler = (handler: ReactionHandler.Any, cause: typeof AppendedEventSchema.Type) =>
@@ -178,7 +183,7 @@ export class Will extends Context.Service<
         const loadCause = (eventId: string, handler: ReactionHandler.Any) =>
           Effect.gen(function* () {
             const rows = yield* sql`SELECT * FROM will_events WHERE id = ${eventId}`
-            const row = yield* Schema.decodeUnknownEffect(EventRowSchema)(rows[0])
+            const row = yield* Schema.decodeUnknownEffect(EventRowSchema)(withNumericTime(rows[0] ?? {}))
             const payload = yield* Schema.decodeUnknownEffect(
               handler.reaction.on.payload as unknown as Schema.Codec<unknown>
             )(JSON.parse(row.payload))
@@ -222,26 +227,32 @@ export class Will extends Context.Service<
             yield* engine.value.register(workflow, (payload) =>
               Effect.gen(function* () {
                 const cause = yield* loadCause(payload.eventId, handler)
-                const events = yield* Effect.orDie(
-                  runHandler(handler, cause).pipe(
-                    Activity.retry({ schedule: durable.retry, name: `will/${handler.reaction.tag}/retry` })
-                  )
+                return yield* Effect.orDie(
+                  Activity.make({
+                    name: `will/${handler.reaction.tag}`,
+                    success: DurableEventsSchema,
+                    error: Schema.Defect(),
+                    execute: Effect.flatMap(runHandler(handler, cause), (events) =>
+                      Effect.forEach(events, (event) =>
+                        Effect.map(
+                          Schema.encodeUnknownEffect(
+                            getEvent(handler.reaction.events, event._tag)?.payload as unknown as Schema.Codec<unknown>
+                          )(event.payload),
+                          (payload) => ({ _tag: event._tag, payload })
+                        )
+                      )
+                    )
+                  }).pipe(Activity.retry({ schedule: durable.retry, name: `will/${handler.reaction.tag}/retry` }))
                 )
-                return yield* Effect.forEach(events, (event) =>
-                  Effect.map(
-                    Schema.encodeUnknownEffect(
-                      getEvent(handler.reaction.events, event._tag)?.payload as unknown as Schema.Codec<unknown>
-                    )(event.payload),
-                    (payload) => ({ _tag: event._tag, payload })
-                  )
-                ).pipe(Effect.orDie)
               }).pipe(Effect.provideContext(context))
             )
           }
         }
 
-        const decodeRows = <S extends Schema.Top>(schema: S, rows: ReadonlyArray<unknown>) =>
-          Schema.decodeUnknownEffect(Schema.Array(schema) as unknown as Schema.Codec<ReadonlyArray<S["Type"]>>)(rows)
+        const decodeRows = <S extends Schema.Top>(schema: S, rows: ReadonlyArray<object>) =>
+          Schema.decodeUnknownEffect(Schema.Array(schema) as unknown as Schema.Codec<ReadonlyArray<S["Type"]>>)(
+            rows.map(withNumericTime)
+          )
 
         return Will.of({
           dispatch: (command, payload) =>

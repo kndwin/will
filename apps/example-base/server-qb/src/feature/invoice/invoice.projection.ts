@@ -1,12 +1,12 @@
 import * as Projection from "@will/core/projection"
 import { InvoiceIssuedEvent, InvoicePaidEvent, ReceiptSentEvent } from "@will/example-base-shared/invoice-event"
 import { Query } from "effect-qb"
-import * as QbSql from "../../platform/qb-sql/qb-sql.make.ts"
+import * as Sqlite from "effect-qb/sqlite"
 import { InvoiceTable } from "./invoice.table.ts"
 
 export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], () => ({
   InvoiceIssued: ({ payload }) =>
-    QbSql.makeRun(
+    Sqlite.Executor.make().execute(
       Query.insert(InvoiceTable, {
         id: payload.invoiceId,
         customer: payload.customer,
@@ -16,14 +16,14 @@ export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePai
       })
     ),
   InvoicePaid: ({ payload }) =>
-    QbSql.makeRun(
+    Sqlite.Executor.make().execute(
       Query.update(InvoiceTable, { status: "paid" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
     )
 }))
 
 export const ReceiptProjection = Projection.make([ReceiptSentEvent], () => ({
   ReceiptSent: ({ payload }) =>
-    QbSql.makeRun(
+    Sqlite.Executor.make().execute(
       Query.update(InvoiceTable, { receipt: "sent" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
     )
 }))

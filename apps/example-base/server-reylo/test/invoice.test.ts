@@ -21,10 +21,7 @@ const Database = Layer.unwrap(
   })
 )
 
-const TestLayer = Server.makeWill().pipe(
-  Layer.provideMerge(Layer.effectDiscard(Server.makeMigration())),
-  Layer.provideMerge(Database)
-)
+const TestLayer = Server.makeWill().pipe(Layer.provideMerge(Database))
 
 describe("the invoice module on reylo", () => {
   it("declares a call stack with nothing dangling", () => {

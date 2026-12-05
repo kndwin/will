@@ -7,10 +7,11 @@ import { Effect, Layer } from "effect"
 import { SqlClient } from "effect/sql"
 import { AddTodoCommand, CompleteTodoCommand } from "../src/feature/todo/todo.command.ts"
 import { TodoModule } from "../src/feature/todo/todo.module.ts"
+import * as Migration from "../src/platform/migration/migration.make.ts"
 import * as Server from "../src/platform/server/server.make.ts"
 
 const TestLayer = Server.makeWill({ unreachable: ["bo"] }).pipe(
-  Layer.provideMerge(Layer.effectDiscard(Server.makeMigration())),
+  Layer.provideMerge(Layer.effectDiscard(Migration.make())),
   Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" }))
 )
 

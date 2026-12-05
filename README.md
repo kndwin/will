@@ -15,8 +15,8 @@
 Will is event sourcing for [Effect](https://effect.website) with two things around each event:
 
 - a **command**, which kicks off events. Every event is tied back to the command that began it.
-- a **reaction**, which triggers off an event and returns new events. It can be made durable, as a workflow with
-  activities.
+- a **reaction**, which triggers off an event and returns new events. It can be made durable: run once per
+  event and retried on a schedule.
 
 A module writes commands and events where it used to write a repository and a service. Events only project to tables,
 so a command's events and the rows they write commit in one transaction: this is event sourcing, and a read after a

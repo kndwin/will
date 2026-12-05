@@ -7,11 +7,14 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
 
 - `packages/core`: `@will/core`. `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`
   declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
-  `will_events` and `will_reactions`.
+  `will_events` and `will_reactions`. Those tables come per database and per tooling: `@will/core/migration-sqlite`
+  and `@will/core/migration-postgres` for an effect/sql `Migrator`, and the same statements as `sql/sqlite.sql` and
+  `sql/postgres.sql` for tools that take SQL files. The Postgres test runs when `WILL_PG_URL` is set.
 - `apps/example-base`: invoices on Will alone, on SQLite.
   - `shared`: the events, commands, reaction, errors and HTTP API (a `commands` group and a `queries` group). No
-    migration: each server creates the tables with its own tooling (an effect/sql `Migrator`, effect-qb's
-    `Query.createTable` over the `*.table.ts`, and `reylo migrate` over `reylo/schema.sql`).
+    migration: each server creates its tables with its own tooling, in `platform/migration/migration.make.ts` (an
+    effect/sql `Migrator`, with effect-qb's `Query.createTable` over the `*.table.ts` in `server-qb`) or, in
+    `server-reylo`, `reylo migrate` over `reylo/schema.sql`, which holds Will's tables too.
   - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, projections and `*.query.ts` reads, written
     with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
   - `client`: the effect-ui client. `WILL_API_URL` picks the server.
@@ -28,7 +31,8 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 
 - A command kicks off events. Every event is tied back to a command.
 - A reaction triggers off an event and returns new events. It is optionally durable (`effect/workflow`):
-  `durable: { retry }` takes the `Schedule` a failed run is retried on.
+  `durable: { retry }` takes the `Schedule` a failed run is retried on. A handler is always a plain Effect: the
+  runtime wraps it, so no handler imports `effect/workflow`.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent.
 - Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.

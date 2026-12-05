@@ -1,12 +1,12 @@
 import { Will } from "@will/core/will"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
-import { SqlClient, type SqlError } from "effect/sql"
+import { SqlClient } from "effect/sql"
 import type { InvoiceRowSchema } from "../../feature/invoice/invoice.schema.ts"
 import { AppApi } from "./app.http-api.ts"
 
 export const make = (queries: {
-  readonly invoices: Effect.Effect<ReadonlyArray<typeof InvoiceRowSchema.Type>, SqlError.SqlError, SqlClient.SqlClient>
+  readonly invoices: Effect.Effect<ReadonlyArray<typeof InvoiceRowSchema.Type>, unknown, SqlClient.SqlClient>
 }) =>
   HttpApiBuilder.group(
     AppApi,

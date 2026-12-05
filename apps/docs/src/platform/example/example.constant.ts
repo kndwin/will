@@ -100,7 +100,6 @@ export const SendReceiptReaction = Reaction.make("SendReceipt", {
 
 export const reactionHandlerCode = `import * as ReactionHandler from "@will/core/reaction-handler"
 import { Effect } from "effect"
-import { Activity } from "effect/workflow"
 import { ReceiptSentEvent } from "./invoice.event.ts"
 import { SendReceiptReaction } from "./invoice.reaction.ts"
 import { Mailer } from "./mailer.service.ts"
@@ -110,10 +109,8 @@ export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReacti
     const mailer = yield* Mailer
 
     // cause is the InvoicePaid event that set this off
-    yield* Activity.make({
-      name: "send-receipt-email",
-      execute: mailer.sendReceipt(cause.payload.invoiceId)
-    })
+    // a plain Effect: the runtime makes it durable, the handler doesn't know how
+    yield* mailer.sendReceipt(cause.payload.invoiceId)
 
     return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
   })

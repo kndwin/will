@@ -2,7 +2,7 @@ import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
 import { Effect, Exit, Layer, Match, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
-import { Activity, WorkflowEngine } from "effect/workflow"
+import { WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
 import * as CommandHandler from "../src/feature/command/command-handler.make.ts"
 import * as Command from "../src/feature/command/command.make.ts"
@@ -11,7 +11,7 @@ import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as ReactionHandler from "../src/feature/reaction/reaction-handler.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Module from "../src/platform/module/module.make.ts"
-import { WillMigration } from "../src/platform/will/will.migration.ts"
+import { WillSqliteMigration } from "../src/platform/migration/will-sqlite.migration.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
 class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
@@ -95,11 +95,7 @@ const makeModule = (durable: boolean) => {
         sent.push(cause.payload.invoiceId)
         return Effect.void
       })
-      if (durable) {
-        yield* Activity.make({ name: "send-receipt", error: InvoiceNotOpenError, execute: send })
-      } else {
-        yield* send
-      }
+      yield* send
       return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
     })
   )
@@ -113,7 +109,7 @@ const makeModule = (durable: boolean) => {
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
-    yield* WillMigration
+    yield* WillSqliteMigration
     yield* sql`CREATE TABLE invoices (id text PRIMARY KEY, total integer NOT NULL, status text NOT NULL)`
     yield* sql`CREATE TABLE receipts (invoice_id text PRIMARY KEY)`
   })

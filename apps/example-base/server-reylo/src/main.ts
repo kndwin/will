@@ -12,8 +12,6 @@ const Database = Layer.unwrap(
   })
 )
 
-const Setup = Layer.effectDiscard(Server.makeMigration())
-
 const Api = Layer.unwrap(
   Effect.gen(function* () {
     const port = yield* Config.Port("PORT").pipe(Config.withDefault(3103))
@@ -21,6 +19,6 @@ const Api = Layer.unwrap(
   })
 )
 
-const Main = Api.pipe(Layer.provide(Setup), Layer.provide(Database))
+const Main = Api.pipe(Layer.provide(Database))
 
 Layer.launch(Main).pipe(NodeRuntime.runMain)

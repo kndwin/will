@@ -3,6 +3,7 @@ import { SqliteClient } from "@effect/sql-sqlite-node"
 import { Config, Effect, Layer } from "effect"
 import { HttpRouter } from "effect/http"
 import { createServer } from "node:http"
+import * as Migration from "./platform/migration/migration.make.ts"
 import * as Server from "./platform/server/server.make.ts"
 
 const Database = Layer.unwrap(
@@ -12,7 +13,7 @@ const Database = Layer.unwrap(
   })
 )
 
-const Setup = Layer.effectDiscard(Server.makeMigration())
+const Setup = Layer.effectDiscard(Migration.make())
 
 const Api = Layer.unwrap(
   Effect.gen(function* () {

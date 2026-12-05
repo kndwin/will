@@ -37,7 +37,7 @@ export const designNotesPage: typeof PageSchema.Type = {
             {
               label: "after events",
               title: "Reaction",
-              text: "Triggers off an event and returns new events. Optionally durable, as a workflow with activities."
+              text: "Triggers off an event and returns new events. Optionally durable: run once per event and retried on a schedule, which the runtime does with effect/workflow."
             },
             {
               label: "on events",

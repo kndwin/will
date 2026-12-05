@@ -23,7 +23,10 @@
     "./module": "./src/platform/module/module.make.ts",
     "./will": "./src/platform/will/will.service.ts",
     "./will-schema": "./src/platform/will/will.schema.ts",
-    "./will-migration": "./src/platform/will/will.migration.ts"
+    "./migration-sqlite": "./src/platform/migration/will-sqlite.migration.ts",
+    "./migration-postgres": "./src/platform/migration/will-postgres.migration.ts",
+    "./sqlite-sql": "./sql/sqlite.sql",
+    "./postgres-sql": "./sql/postgres.sql"
   },
   "scripts": {
     "test": "vitest run"
@@ -32,6 +35,7 @@
     "effect": "4.2.0"
   },
   "devDependencies": {
+    "@effect/sql-pg": "4.2.0",
     "@effect/sql-sqlite-node": "4.2.0",
     "@effect/vitest": "4.2.0",
     "vitest": "5.1.2"

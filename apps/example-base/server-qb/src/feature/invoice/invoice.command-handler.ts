@@ -9,7 +9,7 @@ import {
 } from "@will/example-base-shared/invoice-schema"
 import { Effect } from "effect"
 import { Query } from "effect-qb"
-import * as QbSql from "../../platform/qb-sql/qb-sql.make.ts"
+import * as Sqlite from "effect-qb/sqlite"
 import { InvoiceTable } from "./invoice.table.ts"
 
 export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
@@ -22,7 +22,7 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
       return yield* new InvoiceTotalInvalidError({ invoiceId: payload.invoiceId, total: payload.total })
     }
     const existing = yield* Effect.orDie(
-      QbSql.makeRun(
+      Sqlite.Executor.make().execute(
         Query.select({ id: InvoiceTable.id }).pipe(
           Query.from(InvoiceTable),
           Query.where(Query.eq(InvoiceTable.id, payload.invoiceId))
@@ -39,7 +39,7 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
 export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
   Effect.gen(function* () {
     const rows = yield* Effect.orDie(
-      QbSql.makeRun(
+      Sqlite.Executor.make().execute(
         Query.select({ total: InvoiceTable.total }).pipe(
           Query.from(InvoiceTable),
           Query.where(Query.and(Query.eq(InvoiceTable.id, payload.invoiceId), Query.eq(InvoiceTable.status, "open")))

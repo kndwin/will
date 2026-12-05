@@ -43,14 +43,14 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "By default a reaction is a plain Effect. With durable: { retry } it runs as a Workflow from effect/workflow, keyed by the event it reacts to, and each side effect inside it is an Activity. If the process dies half way, the workflow resumes and finished activities are not run again. If the handler fails, it is run again on the retry Schedule, and the waits between attempts are durable too."
+          text: "By default a reaction is a plain Effect. With durable: { retry } the runtime runs the handler once per event: a handler that finished is never run again for that event, and one that failed is run again on the retry Schedule. The handler itself stays a plain Effect and never mentions how. Today the runtime does this with a Workflow from effect/workflow, keyed by the event, with the handler as its one Activity."
         },
         {
           _tag: "Table",
           columns: ["", "Plain", "Durable"],
           rows: [
-            ["Runs as", "an Effect", "a Workflow, with Activities"],
-            ["After a crash", "runs again from the start", "resumes after the last finished activity"],
+            ["Runs as", "an Effect", "the same Effect, inside a Workflow the runtime owns"],
+            ["After a failure", "is recorded as failed", "is retried on its Schedule"],
             ["Good for", "work that is cheap and safe to repeat", "payments, mail, anything slow or costly to repeat"]
           ]
         }
@@ -74,7 +74,7 @@ export const reactionsPage: typeof PageSchema.Type = {
         },
         {
           _tag: "Text",
-          text: "This works the same when the reaction is durable: the side effect is an Activity with a typed error, and the handler turns that error into the failed event."
+          text: "This works the same when the reaction is durable: the handler catches the typed error and returns the failed event, and the runtime records that result."
         }
       ]
     }

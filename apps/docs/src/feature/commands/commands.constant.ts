@@ -19,7 +19,7 @@ export const commandsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "In most event logs anything can write an event. Will puts one rule in front of it: an event is written because a command ran. Command.make declares the request, with its payload, the events it may write and the errors it may fail with. CommandHandler.make decides."
+          text: "In most event logs anything can write an event. Will puts one rule in front of it: an event is written because a command ran. A Command.Service class declares the request, with its payload, the events it may write and the errors it may fail with. Its handler is a Layer for that class, and it decides."
         },
         { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" }
       ]

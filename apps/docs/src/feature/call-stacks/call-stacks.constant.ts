@@ -3,7 +3,7 @@ import { callStackCode } from "../../platform/example/example.constant.ts"
 
 const bigger = `CancelSubscription               command
 ├─ SubscriptionCancelled         event     → subscriptions
-│  ├─ RefundUnusedTime           reaction  durable
+│  ├─ RefundUnusedTime           reaction
 │  │  └─ RefundIssued            event     → refunds
 │  └─ RevokeSeats                reaction
 │     └─ SeatsRevoked            event     → seats

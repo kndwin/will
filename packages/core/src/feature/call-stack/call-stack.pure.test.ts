@@ -4,7 +4,7 @@ import { getDeclaredStacks, getGraphIssues, getRecordedStack, getStackText } fro
 const graph = {
   name: "invoice",
   commands: [{ tag: "PayInvoice", events: ["InvoicePaid"] }],
-  reactions: [{ tag: "SendReceipt", on: "InvoicePaid", events: ["ReceiptSent"], durable: true }],
+  reactions: [{ tag: "SendReceipt", on: "InvoicePaid", events: ["ReceiptSent"] }],
   projected: ["InvoicePaid", "ReceiptSent"]
 }
 
@@ -20,7 +20,7 @@ describe("getDeclaredStacks", () => {
       [
         "PayInvoice                       command",
         "└─ InvoicePaid                   event     projected",
-        "   └─ SendReceipt                reaction  durable",
+        "   └─ SendReceipt                reaction",
         "      └─ ReceiptSent             event     projected"
       ].join("\n")
     )
@@ -42,8 +42,8 @@ describe("getGraphIssues", () => {
     const looping = {
       ...graph,
       reactions: [
-        { tag: "SendReceipt", on: "InvoicePaid", events: ["ReceiptSent"], durable: false },
-        { tag: "PayAgain", on: "ReceiptSent", events: ["InvoicePaid", "Ignored"], durable: false }
+        { tag: "SendReceipt", on: "InvoicePaid", events: ["ReceiptSent"] },
+        { tag: "PayAgain", on: "ReceiptSent", events: ["InvoicePaid", "Ignored"] }
       ]
     }
     // Act

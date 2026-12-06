@@ -1,4 +1,3 @@
-import * as CommandHandler from "@will/core/command-handler"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { InvoiceIssuedEvent, InvoicePaidEvent } from "@will/example-base-shared/invoice-event"
 import {
@@ -12,7 +11,7 @@ import { Query } from "effect-qb"
 import * as Sqlite from "effect-qb/sqlite"
 import { InvoiceTable } from "./invoice.table.ts"
 
-export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
+export const IssueInvoiceCommandHandler = IssueInvoiceCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const customer = payload.customer.trim()
     if (customer === "") {
@@ -36,7 +35,7 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
   })
 )
 
-export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
+export const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const rows = yield* Effect.orDie(
       Sqlite.Executor.make().execute(

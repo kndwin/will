@@ -7,6 +7,7 @@
   "exports": {
     "./server": "./src/platform/server/server.make.ts",
     "./invoice-module": "./src/feature/invoice/invoice.module.ts",
+    "./invoice-command-handler": "./src/feature/invoice/invoice.command-handler.ts",
     "./invoice-migration": "./src/feature/invoice/invoice.migration.ts"
   },
   "scripts": {

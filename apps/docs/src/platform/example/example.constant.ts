@@ -24,7 +24,8 @@ export class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>
   invoiceId: Schema.String
 }) {}
 
-export const PayInvoiceCommand = Command.make("PayInvoice", {
+// a class, so its handler can be given as a Layer
+export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("PayInvoice", {
 
   // what the caller sends
   payload: { invoiceId: Schema.String },
@@ -33,15 +34,15 @@ export const PayInvoiceCommand = Command.make("PayInvoice", {
   events: [InvoicePaidEvent],
 
   error: InvoiceNotOpenError
-})`
+}) {}`
 
-export const commandHandlerCode = `import * as CommandHandler from "@will/core/command-handler"
-import { Effect } from "effect"
+export const commandHandlerCode = `import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { InvoiceNotOpenError, PayInvoiceCommand } from "./invoice.command.ts"
 import { InvoicePaidEvent } from "./invoice.event.ts"
 
-export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
+// the handler is a Layer for the command: Will.layer won't build without it
+export const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
 
@@ -85,54 +86,62 @@ export const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
 import { InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
 
-export const SendReceiptReaction = Reaction.make("SendReceipt", {
+export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()("SendReceipt", {
 
   // the event it runs after
   on: InvoicePaidEvent,
 
   // the only events it may return
   events: [ReceiptSentEvent]
-})`
+}) {}`
 
-export const reactionHandlerCode = `import * as Durable from "@will/core/durable"
-import * as ReactionHandler from "@will/core/reaction-handler"
-import { Effect, Schedule } from "effect"
+export const reactionHandlerCode = `import { Effect, Schedule } from "effect"
 import { ReceiptSentEvent } from "./invoice.event.ts"
 import { SendReceiptReaction } from "./invoice.reaction.ts"
 import { Mailer } from "./mailer.service.ts"
 
-export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
+export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(
   Effect.gen(function* () {
+
+    // what the handler needs is taken when the layer is built
     const mailer = yield* Mailer
 
     // cause is the InvoicePaid event that set this off
-    yield* mailer.sendReceipt(cause.payload.invoiceId)
+    return ({ cause }) =>
+      Effect.gen(function* () {
+        yield* mailer.sendReceipt(cause.payload.invoiceId)
+        return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
+      })
+  }),
 
-    return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
-  })
-).pipe(
   // durable: run once per event, and retried on this schedule when it fails
-  Durable.make({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
+  { durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) } }
 )`
 
 export const moduleCode = `import * as Module from "@will/core/module"
-import { PayInvoiceCommandHandler } from "./invoice.command-handler.ts"
+import { PayInvoiceCommand } from "./invoice.command.ts"
 import { InvoiceProjection, ReceiptProjection } from "./invoice.projection.ts"
-import { SendReceiptReactionHandler } from "./invoice.reaction-handler.ts"
+import { SendReceiptReaction } from "./invoice.reaction.ts"
 
+// declarations only: the handlers are provided as layers where it runs
 export const InvoiceModule = Module.make("invoice", {
-  commands: [PayInvoiceCommandHandler],
+  commands: [PayInvoiceCommand],
   projections: [InvoiceProjection, ReceiptProjection],
-  reactions: [SendReceiptReactionHandler]
+  reactions: [SendReceiptReaction]
 })`
 
 export const runCode = `import { Will } from "@will/core/will"
-import { Effect } from "effect"
+import { Effect, Layer } from "effect"
+import { PayInvoiceCommandHandler } from "./invoice.command-handler.ts"
 import { PayInvoiceCommand } from "./invoice.command.ts"
 import { InvoiceModule } from "./invoice.module.ts"
+import { SendReceiptReactionHandler } from "./invoice.reaction-handler.ts"
 
-// needs a SqlClient, and a WorkflowEngine for the durable reaction
-export const WillLive = Will.layer([InvoiceModule])
+// a handler left out is a type error here
+// still needs a SqlClient, and a WorkflowEngine for the durable reaction
+export const WillLive = Will.layer([InvoiceModule]).pipe(
+  Layer.provide([PayInvoiceCommandHandler, SendReceiptReactionHandler])
+)
 
 export const pay = Effect.gen(function* () {
   const will = yield* Will
@@ -143,7 +152,7 @@ export const pay = Effect.gen(function* () {
 
 export const callStackCode = `PayInvoice                       command
 └─ InvoicePaid                   event     → invoices
-   └─ SendReceipt                reaction  durable
+   └─ SendReceipt                reaction
       └─ ReceiptSent             event     → invoices`
 
 export const statusText =

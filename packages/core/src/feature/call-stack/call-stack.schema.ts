@@ -5,8 +5,7 @@ export const GraphCommandSchema = Schema.Struct({ tag: Schema.String, events: Sc
 export const GraphReactionSchema = Schema.Struct({
   tag: Schema.String,
   on: Schema.String,
-  events: Schema.Array(Schema.String),
-  durable: Schema.Boolean
+  events: Schema.Array(Schema.String)
 })
 
 export const ModuleGraphSchema = Schema.Struct({

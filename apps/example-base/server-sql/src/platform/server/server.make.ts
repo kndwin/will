@@ -5,13 +5,31 @@ import { Will } from "@will/core/will"
 import { Layer } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { WorkflowEngine } from "effect/workflow"
+import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
+import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
 import { InvoiceModule } from "../../feature/invoice/invoice.module.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 import { TodoNotifier } from "../../feature/todo/todo-notifier.service.ts"
+import { AddTodoCommandHandler, CompleteTodoCommandHandler } from "../../feature/todo/todo.command-handler.ts"
+import {
+  CloseListReactionHandler,
+  NotifyAssigneeReactionHandler,
+  NotifyListReactionHandler
+} from "../../feature/todo/todo.reaction-handler.ts"
 import { TodoModule } from "../../feature/todo/todo.module.ts"
 
 export const makeWill = (options: { readonly unreachable: ReadonlyArray<string> } = { unreachable: [] }) =>
   Will.layer([InvoiceModule, TodoModule]).pipe(
+    Layer.provide([
+      IssueInvoiceCommandHandler,
+      PayInvoiceCommandHandler,
+      SendReceiptReactionHandler,
+      AddTodoCommandHandler,
+      CompleteTodoCommandHandler,
+      NotifyAssigneeReactionHandler,
+      CloseListReactionHandler,
+      NotifyListReactionHandler
+    ]),
     Layer.provide(TodoNotifier.layer(options)),
     Layer.provide(WorkflowEngine.layerMemory)
   )

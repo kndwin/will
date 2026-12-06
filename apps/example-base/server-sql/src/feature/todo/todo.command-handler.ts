@@ -1,4 +1,3 @@
-import * as CommandHandler from "@will/core/command-handler"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { AddTodoCommand, CompleteTodoCommand } from "./todo.command.ts"
@@ -10,7 +9,7 @@ import {
   TodoTitleMissingError
 } from "./todo.schema.ts"
 
-export const AddTodoCommandHandler = CommandHandler.make(AddTodoCommand, ({ payload }) =>
+export const AddTodoCommandHandler = AddTodoCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const title = payload.title.trim()
@@ -29,7 +28,7 @@ export const AddTodoCommandHandler = CommandHandler.make(AddTodoCommand, ({ payl
   })
 )
 
-export const CompleteTodoCommandHandler = CommandHandler.make(CompleteTodoCommand, ({ payload }) =>
+export const CompleteTodoCommandHandler = CompleteTodoCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const rows = yield* Effect.orDie(

@@ -1,5 +1,10 @@
-import type * as ReactionHandler from "./reaction-handler.make.ts"
+import { Context, Layer, type Schedule } from "effect"
 
-export const make =
-  (options: ReactionHandler.Durable) =>
-  <R>(self: ReactionHandler.ReactionHandler<R>): ReactionHandler.ReactionHandler<R> => ({ ...self, durable: options })
+export interface Options {
+  readonly retry: Schedule.Schedule<any, unknown, any, any>
+}
+
+export const makeKey = (tag: string) => Context.Service<any, Options>()(`@will/Durable/${tag}`)
+
+export const make = (reaction: { readonly tag: string }, options: Options): Layer.Layer<never> =>
+  Layer.succeed(makeKey(reaction.tag), options) as Layer.Layer<never>

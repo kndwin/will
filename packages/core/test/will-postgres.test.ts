@@ -3,11 +3,8 @@ import { assert, describe, it } from "@effect/vitest"
 import { Effect, Layer, Redacted, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
-import * as CommandHandler from "../src/feature/command/command-handler.make.ts"
 import * as Command from "../src/feature/command/command.make.ts"
 import * as Projection from "../src/feature/projection/projection.make.ts"
-import * as Durable from "../src/feature/reaction/durable.make.ts"
-import * as ReactionHandler from "../src/feature/reaction/reaction-handler.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-postgres/will.migration.ts"
@@ -31,7 +28,12 @@ const AddNoteCommand = Command.make("AddNote", {
   events: [NoteAddedEvent]
 })
 
-const AddNoteCommandHandler = CommandHandler.make(AddNoteCommand, ({ payload }) =>
+class IndexNoteReaction extends Reaction.Service<IndexNoteReaction>()("IndexNote", {
+  on: NoteAddedEvent,
+  events: [NoteIndexedEvent]
+}) {}
+
+const AddNoteCommandHandler = Layer.succeed(AddNoteCommand, ({ payload }) =>
   Effect.succeed([NoteAddedEvent.make(payload)])
 )
 
@@ -41,16 +43,15 @@ const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], (sql)
   NoteIndexed: ({ payload }) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
 }))
 
-const IndexNoteReaction = Reaction.make("IndexNote", { on: NoteAddedEvent, events: [NoteIndexedEvent] })
-
-const IndexNoteReactionHandler = ReactionHandler.make(IndexNoteReaction, ({ cause }) =>
-  Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })])
-).pipe(Durable.make({ retry: Schedule.recurs(1) }))
+const IndexNoteReactionHandler = IndexNoteReaction.toLayer(
+  ({ cause }) => Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })]),
+  { durable: { retry: Schedule.recurs(1) } }
+)
 
 const NoteModule = Module.make("note", {
-  commands: [AddNoteCommandHandler],
+  commands: [AddNoteCommand],
   projections: [NoteProjection],
-  reactions: [IndexNoteReactionHandler]
+  reactions: [IndexNoteReaction]
 })
 
 const Tables = Layer.effectDiscard(
@@ -63,6 +64,7 @@ const Tables = Layer.effectDiscard(
 )
 
 const TestLayer = Will.layer([NoteModule]).pipe(
+  Layer.provide([AddNoteCommandHandler, IndexNoteReactionHandler]),
   Layer.provideMerge(Tables),
   Layer.provideMerge(PgClient.layer({ url: Redacted.make(url ?? "") })),
   Layer.provide(WorkflowEngine.layerMemory)

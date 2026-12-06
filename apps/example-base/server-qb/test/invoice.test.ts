@@ -24,7 +24,7 @@ describe("the invoice module on effect-qb", () => {
     const pay = getStackText({ lines: getDeclaredStacks({ graph })[1]! })
     // Assert
     assert.deepStrictEqual(issues, [])
-    assert.include(pay, "SendReceipt                reaction  durable")
+    assert.include(pay, "SendReceipt                reaction")
   })
 
   it.live("pays an invoice at once, and sends its receipt afterwards", () =>

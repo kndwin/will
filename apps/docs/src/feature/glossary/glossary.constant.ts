@@ -20,7 +20,7 @@ export const glossaryPage: typeof PageSchema.Type = {
             },
             {
               name: "Command handler",
-              text: "Reads tables, decides, and returns events or fails. It writes no rows and calls nothing outside."
+              text: "A Layer for a command. Reads tables, decides, and returns events or fails. It writes no rows and calls nothing outside."
             },
             {
               name: "Event",
@@ -37,8 +37,8 @@ export const glossaryPage: typeof PageSchema.Type = {
             },
             {
               name: "Durable reaction",
-              signature: "effect/workflow",
-              text: "A reaction run as a Workflow, with its side effects as Activities, so it resumes after a crash without repeating finished work."
+              signature: "@will/core/durable",
+              text: "A reaction whose handler layer is marked durable with a retry Schedule: it runs once per event, and is run again on that schedule when it fails. The runtime does it with effect/workflow."
             }
           ]
         }

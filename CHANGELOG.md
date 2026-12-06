@@ -11,7 +11,8 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 - feat: a projection's handler may use the `SqlClient` from context, so it can be written with a query builder
 - feat: a todo module in `apps/example-base/server-sql`, where completing the last todo closes its list and notifies everyone on it: a chain of reactions, where the durable ones end in a sent or a failed event
 - feat: a `command-errors` Reed rule: a client Command propagates its typed error, names the ones it drops with `Effect.catchTags`, and is matched where it is issued
-- feat: durability is a pipe on the handler, not a field on the reaction: `ReactionHandler.make(…).pipe(Durable.make({ retry }))`, where `retry` is the `Schedule` a failed run is retried on
+- feat: a command and a reaction are service classes (`Command.Service`, `Reaction.Service`) and a handler is a Layer for one, so a module lists declarations only and a missing handler is a type error on `Will.layer`; `CommandHandler` and `ReactionHandler` are gone
+- feat: durability is on the reaction's handler layer, not the reaction: `Reaction.toLayer(handle, { durable: { retry } })` or `Durable.make(Reaction, { retry })`, where `retry` is the `Schedule` a failed run is retried on
 - feat: an `error-names` Reed rule: every error class ends in `Error`, has its name as its tag and names one cause, so `InvoiceRejected { reason }` became `InvoiceCustomerMissingError`, `InvoiceTotalInvalidError` and `InvoiceAlreadyExistsError`
 - feat: `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` copies the recipe for Will's own tables into your project; `@will/core` no longer exports a migration
 - feat: a durable reaction's handler is a plain Effect: the runtime wraps it, so handlers no longer use `Activity`

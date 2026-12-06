@@ -5,8 +5,8 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
 
 ## Layout
 
-- `packages/core`: `@will/core`. `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`
-  declare a module, and `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
+- `packages/core`: `@will/core`. `Event`, `Command`, `Projection`, `Reaction` and `Module` declare a module, and
+  `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`. Core ships no migration: those tables are a recipe, copied into a project by
   `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` (`bin/will.ts`, `src/feature/add`,
   recipes in `registry/table/<tooling>-<database>`). The examples hold copies, in `src/platform/will/` or
@@ -32,9 +32,14 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 ## The model
 
 - A command kicks off events. Every event is tied back to a command.
-- A reaction triggers off an event and returns new events. Durability is not part of the reaction: pipe
-  its handler through `Durable.make({ retry })` (`@will/core/durable`), where `retry` is the `Schedule` a failed run
-  is retried on. A handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
+- A reaction triggers off an event and returns new events. Durability is not part of the reaction: it
+  goes on the handler's layer, as `Reaction.toLayer(handle, { durable: { retry } })` or as
+  `Durable.make(Reaction, { retry })` merged in, where `retry` is the `Schedule` a failed run is retried on. A
+  handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
+- A command and a reaction are service classes (`Command.Service`, `Reaction.Service`), and a handler is a Layer for
+  one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services). A module
+  lists the classes; `Will.layer` requires every handler, so a missing one is a type error. A handler may use the
+  `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent.
 - Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.

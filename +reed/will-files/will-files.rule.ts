@@ -20,20 +20,30 @@ export const WillFilesRule = Rule.make({
       head: ["file", "what it holds", "exports"],
       rows: [
         ["`*.event.ts`", "`Event.make`: a fact, with its payload and key", "`…Event`"],
-        ["`*.command.ts`", "`Command.make`: a request, its payload and the events it may write", "`…Command`"],
-        ["`*.command-handler.ts`", "`CommandHandler.make`: reads tables, decides, returns events", "`…CommandHandler`"],
+        [
+          "`*.command.ts`",
+          "a `Command.Service` class: a request, its payload and the events it may write",
+          "`…Command`"
+        ],
+        ["`*.command-handler.ts`", "a Layer for a command: reads tables, decides, returns events", "`…CommandHandler`"],
         ["`*.projection.ts`", "`Projection.make`: the SQL each event runs against tables", "`…Projection`"],
         ["`*.query.ts`", "an Effect that reads tables and writes nothing", "`…Query`"],
-        ["`*.reaction.ts`", "`Reaction.make`: the event it runs after and the events it may return", "`…Reaction`"],
-        ["`*.reaction-handler.ts`", "`ReactionHandler.make`: side effects, then new events", "`…ReactionHandler`"],
-        ["`*.module.ts`", "`Module.make`: the handlers and projections under one name", "`…Module`"]
+        [
+          "`*.reaction.ts`",
+          "a `Reaction.Service` class: the event it runs after and the events it may return",
+          "`…Reaction`"
+        ],
+        ["`*.reaction-handler.ts`", "a Layer for a reaction: side effects, then new events", "`…ReactionHandler`"],
+        ["`*.module.ts`", "`Module.make`: the commands, projections and reactions under one name", "`…Module`"]
       ]
     },
     points: [
-      "A command and a reaction are declared apart from their handlers, so a client can import the declaration without the server code behind it.",
+      "A command and a reaction are service classes, declared apart from their handlers, so a client can import the declaration without the server code behind it.",
+      "A handler is a Layer for its class: `PayInvoiceCommand.toLayer(…)`, `Layer.succeed(PayInvoiceCommand, …)` or `Layer.effect(…)` when it needs other services. A module lists the classes, and `Will.layer` requires each handler, so a missing one is a type error.",
+      "Durability belongs to the reaction's handler layer, not the reaction: `toLayer(handle, { durable: { retry } })`, or `Durable.make(Reaction, { retry })` merged in.",
       "A command handler never writes a table and a projection never does anything else. Side effects go in a reaction handler.",
       "Will owns the writes: commands and events. A read is a `*.query.ts` over the tables, or a Warp shape, and never goes through Will.",
-      "A `*.command.ts` is also where effect-ui's Commands live (`component-parts`): both are made with `Command.make` and named `…Command`.",
+      "A `*.command.ts` is also where effect-ui's Commands live (`component-parts`): both are named `…Command`.",
       "They are data modules, so `pure-files` applies: nothing runs at import time."
     ],
     examples: [

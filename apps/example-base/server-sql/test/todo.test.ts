@@ -31,7 +31,7 @@ describe("the todo module", () => {
         "└─ TodoCompleted                 event     projected",
         "   └─ CloseList                  reaction",
         "      └─ ListCompleted           event     projected",
-        "         └─ NotifyList           reaction  durable",
+        "         └─ NotifyList           reaction",
         "            └─ NotificationSent  event     projected",
         "            └─ NotificationFailed event     projected"
       ].join("\n")

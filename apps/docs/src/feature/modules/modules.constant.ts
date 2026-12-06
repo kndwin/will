@@ -54,7 +54,7 @@ export const modulesPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Module.make collects a module's command handlers, projections and reaction handlers under one name; the events come with them. It is the unit an app composes, and because everything in it is declared, it is also where the module's call stacks can be read from."
+          text: "Module.make collects a module's commands, projections and reactions under one name; the events come with them. It lists declarations, not handlers: each handler is a Layer provided to Will.layer, and leaving one out is a type error. It is the unit an app composes, and because everything in it is declared, it is also where the module's call stacks can be read from."
         },
         { _tag: "Code", title: "invoice.module.ts", code: moduleCode, language: "ts" }
       ]

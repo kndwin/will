@@ -3,7 +3,8 @@ import { SqlClient, SqlError } from "effect/sql"
 import { Activity, Workflow, WorkflowEngine } from "effect/workflow"
 import type * as Command from "../../feature/command/command.make.ts"
 import type * as Event from "../event/event.make.ts"
-import type * as ReactionHandler from "../../feature/reaction/reaction-handler.make.ts"
+import * as Durable from "../../feature/reaction/durable.make.ts"
+import type * as Reaction from "../../feature/reaction/reaction.make.ts"
 import { getGraphIssues } from "../../feature/call-stack/call-stack.pure.ts"
 import * as Module from "../module/module.make.ts"
 import {
@@ -14,6 +15,21 @@ import {
   ReactionRowSchema,
   UnknownCommandError
 } from "./will.schema.ts"
+
+interface BoundCommand {
+  readonly command: Command.Any
+  readonly handle: (input: {
+    readonly payload: unknown
+  }) => Effect.Effect<ReadonlyArray<typeof WrittenEventSchema.Type>, unknown, SqlClient.SqlClient>
+}
+
+interface BoundReaction {
+  readonly reaction: Reaction.Any
+  readonly durable: Durable.Options | undefined
+  readonly handle: (input: {
+    readonly cause: Reaction.CauseEvent<string, unknown>
+  }) => Effect.Effect<ReadonlyArray<typeof WrittenEventSchema.Type>, unknown, SqlClient.SqlClient>
+}
 
 const DurableEventsSchema = Schema.Array(Schema.Struct({ _tag: Schema.String, payload: Schema.Unknown }))
 
@@ -51,8 +67,21 @@ export class Will extends Context.Service<
         const fibers = yield* FiberSet.make()
         const state = { count: 0 }
 
-        const commands = new Map(modules.flatMap((module) => module.commands.map((h) => [h.command.tag, h] as const)))
-        const reactions = modules.flatMap((module) => module.reactions)
+        const commands = new Map(
+          modules.flatMap((module) =>
+            module.commands.map(
+              (command) =>
+                [command.tag, { command, handle: Context.getUnsafe(context, command as any) }] as [string, BoundCommand]
+            )
+          )
+        )
+        const reactions: ReadonlyArray<BoundReaction> = modules.flatMap((module) =>
+          module.reactions.map((reaction) => ({
+            reaction,
+            handle: Context.getUnsafe(context, reaction as any),
+            durable: Option.getOrUndefined(Context.getOption(context, Durable.makeKey(reaction.tag)))
+          }))
+        )
         const projections = modules.flatMap((module) =>
           module.projections.map((projection) => ({ projection, handlers: projection.handlers(sql) }))
         )
@@ -115,12 +144,12 @@ export class Will extends Context.Service<
 
         const workflows = new Map<string, Workflow.Any>()
 
-        const runHandler = (handler: ReactionHandler.Any, cause: typeof AppendedEventSchema.Type) =>
+        const runHandler = (handler: BoundReaction, cause: typeof AppendedEventSchema.Type) =>
           handler.handle({
             cause: { id: cause.id, commandId: cause.commandId, tag: cause.tag, payload: cause.payload }
           })
 
-        const execute = (handler: ReactionHandler.Any, cause: typeof AppendedEventSchema.Type) => {
+        const execute = (handler: BoundReaction, cause: typeof AppendedEventSchema.Type) => {
           const workflow = workflows.get(handler.reaction.tag)
           if (workflow === undefined || Option.isNone(engine)) {
             return runHandler(handler, cause)
@@ -144,7 +173,7 @@ export class Will extends Context.Service<
           )
         }
 
-        const react = (handler: ReactionHandler.Any, cause: typeof AppendedEventSchema.Type): Effect.Effect<void> =>
+        const react = (handler: BoundReaction, cause: typeof AppendedEventSchema.Type): Effect.Effect<void> =>
           Effect.gen(function* () {
             const reactionId = yield* nextId("rxn")
             const createdAt = yield* Clock.currentTimeMillis
@@ -180,7 +209,7 @@ export class Will extends Context.Service<
             { discard: true }
           )
 
-        const loadCause = (eventId: string, handler: ReactionHandler.Any) =>
+        const loadCause = (eventId: string, handler: BoundReaction) =>
           Effect.gen(function* () {
             const rows = yield* sql`SELECT * FROM will_events WHERE id = ${eventId}`
             const row = yield* Schema.decodeUnknownEffect(EventRowSchema)(withNumericTime(rows[0] ?? {}))
@@ -266,7 +295,7 @@ export class Will extends Context.Service<
               const appended = yield* sql
                 .withTransaction(
                   Effect.gen(function* () {
-                    const written = yield* Effect.provideContext(handler.handle({ payload }), context)
+                    const written = yield* Effect.provideService(handler.handle({ payload }), SqlClient.SqlClient, sql)
                     const encoded = yield* Effect.orDie(
                       Schema.encodeUnknownEffect(command.payload as Schema.Codec<unknown>)(payload)
                     )

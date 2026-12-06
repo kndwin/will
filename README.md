@@ -44,11 +44,11 @@ export const InvoicePaidEvent = Event.make("InvoicePaid", {
 })
 
 // a command: read the tables, decide, return events
-export const PayInvoiceCommand = Command.make("PayInvoice", {
+export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("PayInvoice", {
   payload: { invoiceId: Schema.String },
   events: [InvoicePaidEvent],
   error: InvoiceNotOpenError
-})
+}) {}
 
 // a projection: the only thing an event does
 export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
@@ -56,15 +56,16 @@ export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
 }))
 
 // a reaction: after an event, side effects, then new events
-export const SendReceiptReaction = Reaction.make("SendReceipt", {
+export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()("SendReceipt", {
   on: InvoicePaidEvent,
   events: [ReceiptSentEvent]
-})
+}) {}
 
-// its handler, made durable: run once per event, retried on a schedule
-export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, sendReceipt).pipe(
-  Durable.make({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
-)
+// a handler is a Layer for its command or reaction; this one is durable:
+// run once per event, and retried on a schedule
+export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(sendReceipt, {
+  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
+})
 ```
 
 Together they declare a call stack, and every recorded event carries the command it came from:
@@ -72,7 +73,7 @@ Together they declare a call stack, and every recorded event carries the command
 ```text
 PayInvoice                       command
 └─ InvoicePaid                   event     → invoices
-   └─ SendReceipt                reaction  durable
+   └─ SendReceipt                reaction
       └─ ReceiptSent             event     → invoices
 ```
 

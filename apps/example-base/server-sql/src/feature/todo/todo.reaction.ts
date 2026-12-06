@@ -7,17 +7,17 @@ import {
   TodoCompletedEvent
 } from "./todo.event.ts"
 
-export const NotifyAssigneeReaction = Reaction.make("NotifyAssignee", {
+export class NotifyAssigneeReaction extends Reaction.Service<NotifyAssigneeReaction>()("NotifyAssignee", {
   on: TodoAddedEvent,
   events: [NotificationSentEvent, NotificationFailedEvent]
-})
+}) {}
 
-export const CloseListReaction = Reaction.make("CloseList", {
+export class CloseListReaction extends Reaction.Service<CloseListReaction>()("CloseList", {
   on: TodoCompletedEvent,
   events: [ListCompletedEvent]
-})
+}) {}
 
-export const NotifyListReaction = Reaction.make("NotifyList", {
+export class NotifyListReaction extends Reaction.Service<NotifyListReaction>()("NotifyList", {
   on: ListCompletedEvent,
   events: [NotificationSentEvent, NotificationFailedEvent]
-})
+}) {}

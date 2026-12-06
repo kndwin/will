@@ -17,10 +17,8 @@
   "exports": {
     "./event": "./src/platform/event/event.make.ts",
     "./command": "./src/feature/command/command.make.ts",
-    "./command-handler": "./src/feature/command/command-handler.make.ts",
     "./projection": "./src/feature/projection/projection.make.ts",
     "./reaction": "./src/feature/reaction/reaction.make.ts",
-    "./reaction-handler": "./src/feature/reaction/reaction-handler.make.ts",
     "./durable": "./src/feature/reaction/durable.make.ts",
     "./call-stack": "./src/feature/call-stack/call-stack.pure.ts",
     "./call-stack-schema": "./src/feature/call-stack/call-stack.schema.ts",

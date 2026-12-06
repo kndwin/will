@@ -3,14 +3,14 @@ import { Schema } from "effect"
 import { InvoiceIssuedEvent, InvoicePaidEvent } from "./invoice.event.ts"
 import { InvoiceNotOpenError, IssueInvoiceErrorSchema, IssueInvoicePayloadSchema } from "./invoice.schema.ts"
 
-export const IssueInvoiceCommand = Command.make("IssueInvoice", {
+export class IssueInvoiceCommand extends Command.Service<IssueInvoiceCommand>()("IssueInvoice", {
   payload: IssueInvoicePayloadSchema.fields,
   events: [InvoiceIssuedEvent],
   error: IssueInvoiceErrorSchema
-})
+}) {}
 
-export const PayInvoiceCommand = Command.make("PayInvoice", {
+export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("PayInvoice", {
   payload: { invoiceId: Schema.String },
   events: [InvoicePaidEvent],
   error: InvoiceNotOpenError
-})
+}) {}

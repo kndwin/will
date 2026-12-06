@@ -15,12 +15,6 @@ const getProjectedNote = (graph: typeof ModuleGraphSchema.Type, tag: string) =>
     Match.orElse(() => "")
   )
 
-const getDurableNote = (durable: boolean) =>
-  Match.value(durable).pipe(
-    Match.when(true, () => "durable"),
-    Match.orElse(() => "")
-  )
-
 const getEventLines = (
   graph: typeof ModuleGraphSchema.Type,
   tag: string,
@@ -35,7 +29,7 @@ const getEventLines = (
         depth: depth + 1,
         kind: "reaction",
         tag: reaction.tag,
-        note: getDurableNote(reaction.durable)
+        note: ""
       }
       if (seen.includes(reaction.tag)) {
         return [{ ...line, note: "loops" }]

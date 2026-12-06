@@ -1,4 +1,3 @@
-import * as CommandHandler from "@will/core/command-handler"
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
@@ -10,7 +9,7 @@ import {
   InvoiceTotalInvalidError
 } from "@will/example-base-shared/invoice-schema"
 
-export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
+export const IssueInvoiceCommandHandler = IssueInvoiceCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const customer = payload.customer.trim()
@@ -28,7 +27,7 @@ export const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceComman
   })
 )
 
-export const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
+export const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const rows = yield* Effect.orDie(

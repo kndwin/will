@@ -4,12 +4,10 @@ import { Effect, Exit, Layer, Match, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
-import * as CommandHandler from "../src/feature/command/command-handler.make.ts"
 import * as Command from "../src/feature/command/command.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as Durable from "../src/feature/reaction/durable.make.ts"
-import * as ReactionHandler from "../src/feature/reaction/reaction-handler.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Module from "../src/platform/module/module.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-sqlite/will.migration.ts"
@@ -34,22 +32,27 @@ const ReceiptSentEvent = Event.make("ReceiptSent", {
   key: (payload) => payload.invoiceId
 })
 
-const IssueInvoiceCommand = Command.make("IssueInvoice", {
+class IssueInvoiceCommand extends Command.Service<IssueInvoiceCommand>()("IssueInvoice", {
   payload: { invoiceId: Schema.String, total: Schema.Number },
   events: [InvoiceIssuedEvent]
-})
+}) {}
 
-const PayInvoiceCommand = Command.make("PayInvoice", {
+class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("PayInvoice", {
   payload: { invoiceId: Schema.String },
   events: [InvoicePaidEvent],
   error: InvoiceNotOpenError
-})
+}) {}
 
-const IssueInvoiceCommandHandler = CommandHandler.make(IssueInvoiceCommand, ({ payload }) =>
+class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()("SendReceipt", {
+  on: InvoicePaidEvent,
+  events: [ReceiptSentEvent]
+}) {}
+
+const IssueInvoiceCommandHandler = Layer.succeed(IssueInvoiceCommand, ({ payload }) =>
   Effect.succeed([InvoiceIssuedEvent.make(payload)])
 )
 
-const PayInvoiceCommandHandler = CommandHandler.make(PayInvoiceCommand, ({ payload }) =>
+const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     const rows = yield* Effect.orDie(
@@ -77,35 +80,30 @@ const sent: Array<string> = []
 
 const flaky = { failures: 0 }
 
-const makeModule = (durable: boolean) => {
-  const SendReceiptReaction = Reaction.make("SendReceipt", {
-    on: InvoicePaidEvent,
-    events: [ReceiptSentEvent]
+const SendReceiptReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }) =>
+  Effect.gen(function* () {
+    if (flaky.failures > 0) {
+      flaky.failures -= 1
+      return yield* new InvoiceNotOpenError({ invoiceId: cause.payload.invoiceId })
+    }
+    sent.push(cause.payload.invoiceId)
+    return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
   })
-  const PlainSendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
-    Effect.gen(function* () {
-      const send = Effect.suspend(() => {
-        if (flaky.failures > 0) {
-          flaky.failures -= 1
-          return Effect.fail(new InvoiceNotOpenError({ invoiceId: cause.payload.invoiceId }))
-        }
-        sent.push(cause.payload.invoiceId)
-        return Effect.void
-      })
-      yield* send
-      return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
-    })
+)
+
+const InvoiceModule = Module.make("invoice", {
+  commands: [IssueInvoiceCommand, PayInvoiceCommand],
+  projections: [InvoiceProjection, ReceiptProjection],
+  reactions: [SendReceiptReaction]
+})
+
+const Handlers = Layer.mergeAll(IssueInvoiceCommandHandler, PayInvoiceCommandHandler, SendReceiptReactionHandler)
+
+const makeDurability = (durable: boolean) =>
+  Match.value(durable).pipe(
+    Match.when(true, () => Durable.make(SendReceiptReaction, { retry: Schedule.recurs(2) })),
+    Match.orElse(() => Layer.empty)
   )
-  const SendReceiptReactionHandler = Match.value(durable).pipe(
-    Match.when(true, () => PlainSendReceiptReactionHandler.pipe(Durable.make({ retry: Schedule.recurs(2) }))),
-    Match.orElse(() => PlainSendReceiptReactionHandler)
-  )
-  return Module.make("invoice", {
-    commands: [IssueInvoiceCommandHandler, PayInvoiceCommandHandler],
-    projections: [InvoiceProjection, ReceiptProjection],
-    reactions: [SendReceiptReactionHandler]
-  })
-}
 
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -117,7 +115,8 @@ const Tables = Layer.effectDiscard(
 )
 
 const makeLayer = (durable: boolean) =>
-  Will.layer([makeModule(durable)]).pipe(
+  Will.layer([InvoiceModule]).pipe(
+    Layer.provide([Handlers, makeDurability(durable)]),
     Layer.provideMerge(Tables),
     Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
     Layer.provide(WorkflowEngine.layerMemory)
@@ -222,7 +221,7 @@ describe("Module.makeGraph", () => {
   it.effect("refuses a module with an event nothing projects", () =>
     Effect.gen(function* () {
       // Arrange
-      const module = Module.make("invoice", { ...makeModule(false), projections: [] })
+      const module = Module.make("invoice", { ...InvoiceModule, projections: [] })
       const layer = Will.layer([module]).pipe(Layer.provide(SqliteClient.layer({ filename: ":memory:" })))
       // Act
       const exit = yield* Effect.exit(Layer.build(layer))
@@ -233,7 +232,7 @@ describe("Module.makeGraph", () => {
 
   it("declares the same call stack the log records", () => {
     // Arrange
-    const graph = Module.makeGraph(makeModule(true))
+    const graph = Module.makeGraph(InvoiceModule)
     // Act
     const stacks = getDeclaredStacks({ graph }).map((lines) => getStackText({ lines }))
     // Assert
@@ -242,7 +241,7 @@ describe("Module.makeGraph", () => {
       [
         "PayInvoice                       command",
         "└─ InvoicePaid                   event     projected",
-        "   └─ SendReceipt                reaction  durable",
+        "   └─ SendReceipt                reaction",
         "      └─ ReceiptSent             event     projected"
       ].join("\n")
     )

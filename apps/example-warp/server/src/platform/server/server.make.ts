@@ -2,7 +2,12 @@ import { ChangeFeed } from "@warp/server/change-feed"
 import { ShapeSources } from "@warp/server/shape-sources"
 import * as WarpServer from "@warp/server/warp-server"
 import { Will } from "@will/core/will"
+import {
+  IssueInvoiceCommandHandler,
+  PayInvoiceCommandHandler
+} from "@will/example-base-server-sql/invoice-command-handler"
 import { InvoiceModule } from "@will/example-base-server-sql/invoice-module"
+import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
 import * as CommandsApi from "@will/example-base-shared/commands-api"
 import { CreateInvoicesMigration } from "@will/example-base-server-sql/invoice-migration"
 import { Effect, Layer } from "effect"
@@ -31,7 +36,12 @@ export const make = (config: { readonly streamsUrl: string; readonly publicStrea
       CommandsApi.make(),
       WarpServer.make(AppApi, { streamsUrl: config.streamsUrl, publicStreamsUrl: config.publicStreamsUrl })
     ]),
-    Layer.provide(Will.layer([InvoiceModule]).pipe(Layer.provide(WorkflowEngine.layerMemory))),
+    Layer.provide(
+      Will.layer([InvoiceModule]).pipe(
+        Layer.provide([IssueInvoiceCommandHandler, PayInvoiceCommandHandler, SendReceiptReactionHandler]),
+        Layer.provide(WorkflowEngine.layerMemory)
+      )
+    ),
     Layer.provide([makeShapes(), ChangeFeed.sqlite]),
     Layer.provide(FetchHttpClient.layer)
   )

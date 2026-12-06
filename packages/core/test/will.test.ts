@@ -8,10 +8,11 @@ import * as CommandHandler from "../src/feature/command/command-handler.make.ts"
 import * as Command from "../src/feature/command/command.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import * as Projection from "../src/feature/projection/projection.make.ts"
+import * as Durable from "../src/feature/reaction/durable.make.ts"
 import * as ReactionHandler from "../src/feature/reaction/reaction-handler.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Module from "../src/platform/module/module.make.ts"
-import { WillSqliteMigration } from "../src/platform/migration/will-sqlite.migration.ts"
+import { WillMigration } from "../registry/table/effect-sql-sqlite/will.migration.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
 class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
@@ -79,13 +80,9 @@ const flaky = { failures: 0 }
 const makeModule = (durable: boolean) => {
   const SendReceiptReaction = Reaction.make("SendReceipt", {
     on: InvoicePaidEvent,
-    events: [ReceiptSentEvent],
-    durable: Match.value(durable).pipe(
-      Match.when(true, () => ({ retry: Schedule.recurs(2) })),
-      Match.orElse(() => undefined)
-    )
+    events: [ReceiptSentEvent]
   })
-  const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
+  const PlainSendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, ({ cause }) =>
     Effect.gen(function* () {
       const send = Effect.suspend(() => {
         if (flaky.failures > 0) {
@@ -99,6 +96,10 @@ const makeModule = (durable: boolean) => {
       return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
     })
   )
+  const SendReceiptReactionHandler = Match.value(durable).pipe(
+    Match.when(true, () => PlainSendReceiptReactionHandler.pipe(Durable.make({ retry: Schedule.recurs(2) }))),
+    Match.orElse(() => PlainSendReceiptReactionHandler)
+  )
   return Module.make("invoice", {
     commands: [IssueInvoiceCommandHandler, PayInvoiceCommandHandler],
     projections: [InvoiceProjection, ReceiptProjection],
@@ -109,7 +110,7 @@ const makeModule = (durable: boolean) => {
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
-    yield* WillSqliteMigration
+    yield* WillMigration
     yield* sql`CREATE TABLE invoices (id text PRIMARY KEY, total integer NOT NULL, status text NOT NULL)`
     yield* sql`CREATE TABLE receipts (invoice_id text PRIMARY KEY)`
   })

@@ -2,7 +2,6 @@ import { ChangeFeed } from "@warp/server/change-feed"
 import { ShapeSources } from "@warp/server/shape-sources"
 import * as WarpServer from "@warp/server/warp-server"
 import { Will } from "@will/core/will"
-import { WillSqliteMigration } from "@will/core/migration-sqlite"
 import { InvoiceModule } from "@will/example-base-server-sql/invoice-module"
 import * as CommandsApi from "@will/example-base-shared/commands-api"
 import { CreateInvoicesMigration } from "@will/example-base-server-sql/invoice-migration"
@@ -15,11 +14,12 @@ import { InvoiceShapeSource } from "../../feature/invoice/invoice.shape-source.t
 import { AppApi } from "../api/app.http-api.ts"
 
 export const makeShapes = () => ShapeSources.layer([InvoiceShapeSource])
+import { WillMigration } from "../will/will.migration.ts"
 
 export const makeMigration = () =>
   Migrator.make<never>({})({
     loader: Migrator.fromRecord({
-      "1_will": WillSqliteMigration,
+      "1_will": WillMigration,
       "2_create_invoices": CreateInvoicesMigration,
       "3_warp_outbox": WarpServer.makeMigration().pipe(Effect.provide([makeShapes(), ChangeFeed.sqlite]))
     })

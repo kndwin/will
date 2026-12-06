@@ -6,10 +6,11 @@ import { WorkflowEngine } from "effect/workflow"
 import * as CommandHandler from "../src/feature/command/command-handler.make.ts"
 import * as Command from "../src/feature/command/command.make.ts"
 import * as Projection from "../src/feature/projection/projection.make.ts"
+import * as Durable from "../src/feature/reaction/durable.make.ts"
 import * as ReactionHandler from "../src/feature/reaction/reaction-handler.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
-import { WillPostgresMigration } from "../src/platform/migration/will-postgres.migration.ts"
+import { WillMigration } from "../registry/table/effect-sql-postgres/will.migration.ts"
 import * as Module from "../src/platform/module/module.make.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
@@ -40,15 +41,11 @@ const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], (sql)
   NoteIndexed: ({ payload }) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
 }))
 
-const IndexNoteReaction = Reaction.make("IndexNote", {
-  on: NoteAddedEvent,
-  events: [NoteIndexedEvent],
-  durable: { retry: Schedule.recurs(1) }
-})
+const IndexNoteReaction = Reaction.make("IndexNote", { on: NoteAddedEvent, events: [NoteIndexedEvent] })
 
 const IndexNoteReactionHandler = ReactionHandler.make(IndexNoteReaction, ({ cause }) =>
   Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })])
-)
+).pipe(Durable.make({ retry: Schedule.recurs(1) }))
 
 const NoteModule = Module.make("note", {
   commands: [AddNoteCommandHandler],
@@ -60,7 +57,7 @@ const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     yield* sql`DROP TABLE IF EXISTS will_test_notes, will_reactions, will_events, will_commands`
-    yield* WillPostgresMigration
+    yield* WillMigration
     yield* sql`CREATE TABLE will_test_notes (id text PRIMARY KEY, text text NOT NULL, indexed text NOT NULL)`
   })
 )

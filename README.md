@@ -58,9 +58,13 @@ export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
 // a reaction: after an event, side effects, then new events
 export const SendReceiptReaction = Reaction.make("SendReceipt", {
   on: InvoicePaidEvent,
-  events: [ReceiptSentEvent],
-  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
+  events: [ReceiptSentEvent]
 })
+
+// its handler, made durable: run once per event, retried on a schedule
+export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReaction, sendReceipt).pipe(
+  Durable.make({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
+)
 ```
 
 Together they declare a call stack, and every recorded event carries the command it came from:

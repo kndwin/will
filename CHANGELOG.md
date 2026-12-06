@@ -11,9 +11,9 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 - feat: a projection's handler may use the `SqlClient` from context, so it can be written with a query builder
 - feat: a todo module in `apps/example-base/server-sql`, where completing the last todo closes its list and notifies everyone on it: a chain of reactions, where the durable ones end in a sent or a failed event
 - feat: a `command-errors` Reed rule: a client Command propagates its typed error, names the ones it drops with `Effect.catchTags`, and is matched where it is issued
-- feat: a durable reaction takes the `Schedule` it is retried on, `durable: { retry }`, and the waits between attempts are durable
+- feat: durability is a pipe on the handler, not a field on the reaction: `ReactionHandler.make(…).pipe(Durable.make({ retry }))`, where `retry` is the `Schedule` a failed run is retried on
 - feat: an `error-names` Reed rule: every error class ends in `Error`, has its name as its tag and names one cause, so `InvoiceRejected { reason }` became `InvoiceCustomerMissingError`, `InvoiceTotalInvalidError` and `InvoiceAlreadyExistsError`
-- feat: Will's own tables come per database, as `@will/core/migration-sqlite` and `@will/core/migration-postgres` and as `sql/sqlite.sql` and `sql/postgres.sql`, replacing `@will/core/will-migration`
+- feat: `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` copies the recipe for Will's own tables into your project; `@will/core` no longer exports a migration
 - feat: a durable reaction's handler is a plain Effect: the runtime wraps it, so handlers no longer use `Activity`
 - feat: each base server creates its tables with its own tooling: an effect/sql `Migrator`, effect-qb's `Query.createTable`, and reylo migrations
 - feat: a `will-files` Reed rule with a file kind for each piece of a module, and `table-files` for effect-qb tables

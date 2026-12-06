@@ -1,5 +1,6 @@
+import * as Durable from "@will/core/durable"
 import * as ReactionHandler from "@will/core/reaction-handler"
-import { Effect } from "effect"
+import { Effect, Schedule } from "effect"
 import { SqlClient } from "effect/sql"
 import * as TodoNotify from "./todo-notify.make.ts"
 import { ListCompletedEvent } from "./todo.event.ts"
@@ -14,7 +15,7 @@ export const NotifyAssigneeReactionHandler = ReactionHandler.make(NotifyAssignee
     }),
     (event) => [event]
   )
-)
+).pipe(Durable.make({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }))
 
 export const CloseListReactionHandler = ReactionHandler.make(CloseListReaction, ({ cause }) =>
   Effect.gen(function* () {
@@ -41,4 +42,4 @@ export const NotifyListReactionHandler = ReactionHandler.make(NotifyListReaction
       })
     )
   })
-)
+).pipe(Durable.make({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }))

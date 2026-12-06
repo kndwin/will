@@ -1,4 +1,3 @@
-import { Schedule } from "effect"
 import * as Reaction from "@will/core/reaction"
 import {
   ListCompletedEvent,
@@ -10,8 +9,7 @@ import {
 
 export const NotifyAssigneeReaction = Reaction.make("NotifyAssignee", {
   on: TodoAddedEvent,
-  events: [NotificationSentEvent, NotificationFailedEvent],
-  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
+  events: [NotificationSentEvent, NotificationFailedEvent]
 })
 
 export const CloseListReaction = Reaction.make("CloseList", {
@@ -21,6 +19,5 @@ export const CloseListReaction = Reaction.make("CloseList", {
 
 export const NotifyListReaction = Reaction.make("NotifyList", {
   on: ListCompletedEvent,
-  events: [NotificationSentEvent, NotificationFailedEvent],
-  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
+  events: [NotificationSentEvent, NotificationFailedEvent]
 })

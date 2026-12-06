@@ -1,5 +1,6 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
 import {
+  addTableCode,
   callStackCode,
   commandCode,
   commandHandlerCode,
@@ -63,7 +64,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Mark it durable and the runtime runs it once per event and retries it on a schedule; the handler stays a plain Effect."
+          text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Pipe its handler through Durable.make and the runtime runs it once per event and retries it on a schedule; the handler stays a plain Effect."
         },
         { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
         { _tag: "Code", title: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" }
@@ -87,6 +88,11 @@ export const getStartedPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "Will.layer takes the modules and gives back the Will service. dispatch runs a command in one transaction, then forks the reactions its events set off. The layer fails to build if a module's graph has an event nothing projects or a reaction that loops."
         },
+        {
+          _tag: "Text",
+          text: "Will keeps its log in three tables of its own: will_commands, will_events and will_reactions. They are a recipe, not an import: will add table copies them into your project in the form your tooling takes, and they are yours afterwards. Pick what creates your tables with --with (effect-sql, effect-qb or reylo) and the database with --database (sqlite or postgres)."
+        },
+        { _tag: "Code", title: "add Will's tables", code: addTableCode, language: "plain" },
         { _tag: "Code", title: "main.ts", code: runCode, language: "ts" }
       ]
     }

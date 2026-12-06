@@ -208,13 +208,13 @@ export class Will extends Context.Service<
           return yield* Effect.die(new Error(issues.map((issue) => issue.message).join("\n")))
         }
 
-        if (Option.isNone(engine) && reactions.some((item) => item.reaction.durable !== undefined)) {
+        if (Option.isNone(engine) && reactions.some((item) => item.durable !== undefined)) {
           return yield* Effect.die(new Error("A durable reaction needs a WorkflowEngine: provide one to Will.layer"))
         }
 
         if (Option.isSome(engine)) {
           for (const handler of reactions) {
-            const durable = handler.reaction.durable
+            const durable = handler.durable
             if (durable === undefined) {
               continue
             }

@@ -83,7 +83,6 @@ export const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
 }))`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
-import { Schedule } from "effect"
 import { InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
 
 export const SendReceiptReaction = Reaction.make("SendReceipt", {
@@ -92,14 +91,12 @@ export const SendReceiptReaction = Reaction.make("SendReceipt", {
   on: InvoicePaidEvent,
 
   // the only events it may return
-  events: [ReceiptSentEvent],
-
-  // run it as a workflow: a crash resumes it, a failure retries on this schedule
-  durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }
+  events: [ReceiptSentEvent]
 })`
 
-export const reactionHandlerCode = `import * as ReactionHandler from "@will/core/reaction-handler"
-import { Effect } from "effect"
+export const reactionHandlerCode = `import * as Durable from "@will/core/durable"
+import * as ReactionHandler from "@will/core/reaction-handler"
+import { Effect, Schedule } from "effect"
 import { ReceiptSentEvent } from "./invoice.event.ts"
 import { SendReceiptReaction } from "./invoice.reaction.ts"
 import { Mailer } from "./mailer.service.ts"
@@ -109,11 +106,13 @@ export const SendReceiptReactionHandler = ReactionHandler.make(SendReceiptReacti
     const mailer = yield* Mailer
 
     // cause is the InvoicePaid event that set this off
-    // a plain Effect: the runtime makes it durable, the handler doesn't know how
     yield* mailer.sendReceipt(cause.payload.invoiceId)
 
     return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
   })
+).pipe(
+  // durable: run once per event, and retried on this schedule when it fails
+  Durable.make({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
 )`
 
 export const moduleCode = `import * as Module from "@will/core/module"
@@ -149,3 +148,12 @@ export const callStackCode = `PayInvoice                       command
 
 export const statusText =
   "Will is early. @will/core is in the repository and runs the two example apps, but it is not published yet and its API can still change. Events are Will's own: a tag, a payload and a key."
+
+export const addTableCode = `# an effect/sql migration, in src/platform/will/will.migration.ts
+will add table
+
+# effect-qb tables and the migration that creates them
+will add table --with effect-qb --database postgres
+
+# appended to reylo/schema.sql, for reylo migrate
+will add table --with reylo`

@@ -37,7 +37,7 @@ export const makeGraph = (module: Module<any>) => ({
     tag: handler.reaction.tag,
     on: handler.reaction.on.tag,
     events: handler.reaction.events.map((event) => event.tag),
-    durable: handler.reaction.durable !== undefined
+    durable: handler.durable !== undefined
   })),
   projected: module.projections.flatMap((projection) => projection.events.map((event) => event.tag))
 })

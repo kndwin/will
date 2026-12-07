@@ -5,7 +5,7 @@ export const InvoiceRowSchema = Schema.Struct({
   customer: Schema.String,
   total: Schema.Number,
   status: Schema.Literals(["open", "paid"]),
-  receipt: Schema.Literals(["none", "sent"])
+  receipt: Schema.Literals(["none", "sent", "failed"])
 })
 
 export const IssueInvoicePayloadSchema = Schema.Struct({

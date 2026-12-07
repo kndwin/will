@@ -3,7 +3,7 @@ import { assert, describe, it } from "@effect/vitest"
 import { getDeclaredStacks, getGraphIssues, getStackText } from "@will/core/call-stack"
 import * as Module from "@will/core/module"
 import { Will } from "@will/core/will"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Random } from "effect"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { InvoicesQuery } from "../src/feature/invoice/invoice.query.ts"
 import { InvoiceModule } from "../src/feature/invoice/invoice.module.ts"
@@ -21,7 +21,10 @@ const Database = Layer.unwrap(
   })
 )
 
-const TestLayer = Server.makeWill().pipe(Layer.provideMerge(Database))
+const TestLayer = Server.makeWill().pipe(
+  Layer.provide(Layer.succeed(Random.Random, { nextDoubleUnsafe: () => 0.9, nextIntUnsafe: () => 0 })),
+  Layer.provideMerge(Database)
+)
 
 describe("the invoice module on reylo", () => {
   it("declares a call stack with nothing dangling", () => {

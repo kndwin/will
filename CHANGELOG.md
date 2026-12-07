@@ -20,3 +20,5 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 - feat: a `will-files` Reed rule with a file kind for each piece of a module, and `table-files` for effect-qb tables
 - docs: a logo, a README and a docs site laid out like Weft's, Warp's and Reed's, introducing commands, events, projections, reactions, modules and call stacks
 - build: the tooling Weft, Warp and Reed share: Reed rules, oxlint, oxfmt, CI, the docs deploy and Renovate
+- feat: reactions survive a restart: a reaction's row is written as `pending` in its event's transaction, and `Will.layer` picks up every row left `pending` or `running` when it is built
+- feat: the invoice example's receipt fails one time in five and records it as a `ReceiptFailed` event

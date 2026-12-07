@@ -3,17 +3,21 @@ import { assert, describe, it } from "@effect/vitest"
 import { getDeclaredStacks, getGraphIssues, getStackText } from "@will/core/call-stack"
 import * as Module from "@will/core/module"
 import { Will } from "@will/core/will"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Random } from "effect"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { InvoicesQuery } from "../src/feature/invoice/invoice.query.ts"
 import { InvoiceModule } from "../src/feature/invoice/invoice.module.ts"
 import * as Migration from "../src/platform/migration/migration.make.ts"
 import * as Server from "../src/platform/server/server.make.ts"
 
-const TestLayer = Server.makeWill().pipe(
-  Layer.provideMerge(Layer.effectDiscard(Migration.make())),
-  Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" }))
-)
+const makeLayer = (roll: number) =>
+  Server.makeWill().pipe(
+    Layer.provide(Layer.succeed(Random.Random, { nextDoubleUnsafe: () => roll, nextIntUnsafe: () => 0 })),
+    Layer.provideMerge(Layer.effectDiscard(Migration.make())),
+    Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" }))
+  )
+
+const TestLayer = makeLayer(0.9)
 
 describe("the invoice module on effect-qb", () => {
   it("declares a call stack with nothing dangling", () => {

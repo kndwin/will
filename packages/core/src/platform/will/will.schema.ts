@@ -22,7 +22,7 @@ export const ReactionRowSchema = Schema.Struct({
   tag: Schema.String,
   eventId: Schema.String,
   commandId: Schema.String,
-  status: Schema.Literals(["running", "done", "failed"]),
+  status: Schema.Literals(["pending", "running", "done", "failed"]),
   error: Schema.NullOr(Schema.String),
   createdAt: Schema.Number
 })

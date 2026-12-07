@@ -1,5 +1,10 @@
 import * as Projection from "@will/core/projection"
-import { InvoiceIssuedEvent, InvoicePaidEvent, ReceiptSentEvent } from "@will/example-base-shared/invoice-event"
+import {
+  InvoiceIssuedEvent,
+  InvoicePaidEvent,
+  ReceiptFailedEvent,
+  ReceiptSentEvent
+} from "@will/example-base-shared/invoice-event"
 import { Query } from "effect-qb"
 import * as Sqlite from "effect-qb/sqlite"
 import { InvoiceTable } from "./invoice.table.ts"
@@ -21,9 +26,13 @@ export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePai
     )
 }))
 
-export const ReceiptProjection = Projection.make([ReceiptSentEvent], () => ({
+export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFailedEvent], () => ({
   ReceiptSent: ({ payload }) =>
     Sqlite.Executor.make().execute(
       Query.update(InvoiceTable, { receipt: "sent" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
+    ),
+  ReceiptFailed: ({ payload }) =>
+    Sqlite.Executor.make().execute(
+      Query.update(InvoiceTable, { receipt: "failed" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
     )
 }))

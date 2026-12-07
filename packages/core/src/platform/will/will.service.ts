@@ -30,6 +30,12 @@ interface BoundReaction {
   }) => Effect.Effect<ReadonlyArray<typeof WrittenEventSchema.Type>, unknown, SqlClient.SqlClient>
 }
 
+interface Job {
+  readonly reactionId: string
+  readonly handler: BoundReaction
+  readonly cause: typeof AppendedEventSchema.Type
+}
+
 const DurableEventsSchema = Schema.Array(Schema.Struct({ _tag: Schema.String, payload: Schema.Unknown }))
 
 export class Will extends Context.Service<
@@ -172,41 +178,47 @@ export class Will extends Context.Service<
           )
         }
 
-        const react = (handler: BoundReaction, cause: typeof AppendedEventSchema.Type): Effect.Effect<void> =>
+        const enqueue = (records: ReadonlyArray<typeof AppendedEventSchema.Type>) =>
+          Effect.forEach(
+            records.flatMap((cause) =>
+              reactions
+                .filter((handler) => handler.reaction.on.tag === cause.tag)
+                .map((handler) => ({ handler, cause }))
+            ),
+            ({ handler, cause }) =>
+              Effect.gen(function* () {
+                const reactionId = yield* nextId("rxn")
+                const createdAt = yield* Clock.currentTimeMillis
+                yield* sql`
+                  INSERT INTO will_reactions (id, tag, "eventId", "commandId", status, error, "createdAt")
+                  VALUES (${reactionId}, ${handler.reaction.tag}, ${cause.id}, ${cause.commandId}, 'pending', NULL,
+                    ${createdAt})`
+                return { reactionId, handler, cause } satisfies Job
+              })
+          )
+
+        const run = (job: Job): Effect.Effect<void> =>
           Effect.gen(function* () {
-            const reactionId = yield* nextId("rxn")
-            const createdAt = yield* Clock.currentTimeMillis
-            yield* sql`
-              INSERT INTO will_reactions (id, tag, "eventId", "commandId", status, error, "createdAt")
-              VALUES (${reactionId}, ${handler.reaction.tag}, ${cause.id}, ${cause.commandId}, 'running', NULL,
-                ${createdAt})`
-            const exit = yield* Effect.exit(Effect.provideContext(execute(handler, cause), context))
+            yield* sql`UPDATE will_reactions SET status = 'running' WHERE id = ${job.reactionId}`
+            const exit = yield* Effect.exit(Effect.provideContext(execute(job.handler, job.cause), context))
             if (exit._tag === "Failure") {
-              yield* finish(reactionId, { status: "failed", error: Cause.pretty(exit.cause) })
+              yield* finish(job.reactionId, { status: "failed", error: Cause.pretty(exit.cause) })
               return
             }
-            const appended = yield* sql.withTransaction(
+            const jobs = yield* sql.withTransaction(
               Effect.gen(function* () {
                 const records = yield* Effect.forEach(exit.value, (written) =>
-                  append(handler.reaction.events, written, cause.commandId, reactionId)
+                  append(job.handler.reaction.events, written, job.cause.commandId, job.reactionId)
                 )
-                yield* finish(reactionId, { status: "done", error: null })
-                return records
+                yield* finish(job.reactionId, { status: "done", error: null })
+                return yield* enqueue(records)
               })
             )
-            yield* fanOut(appended)
+            yield* start(jobs)
           }).pipe(Effect.orDie)
 
-        const fanOut = (appended: ReadonlyArray<typeof AppendedEventSchema.Type>): Effect.Effect<void> =>
-          Effect.forEach(
-            appended.flatMap((record) =>
-              reactions
-                .filter((handler) => handler.reaction.on.tag === record.tag)
-                .map((handler) => FiberSet.run(fibers, react(handler, record)))
-            ),
-            (run) => run,
-            { discard: true }
-          )
+        const start = (jobs: ReadonlyArray<Job>): Effect.Effect<void> =>
+          Effect.forEach(jobs, (job) => FiberSet.run(fibers, run(job)), { discard: true })
 
         const loadCause = (eventId: string, handler: BoundReaction) =>
           Effect.gen(function* () {
@@ -277,6 +289,26 @@ export class Will extends Context.Service<
           }
         }
 
+        const unfinished = yield* Effect.orDie(
+          Effect.flatMap(sql`SELECT * FROM will_reactions WHERE status IN ('pending', 'running') ORDER BY id`, (rows) =>
+            Schema.decodeUnknownEffect(Schema.Array(ReactionRowSchema))(rows.map(withNumericTime))
+          )
+        )
+        for (const row of unfinished) {
+          const handler = reactions.find((item) => item.reaction.tag === row.tag)
+          if (handler === undefined) {
+            continue
+          }
+          if (row.status === "running" && handler.durable === undefined) {
+            yield* Effect.orDie(
+              finish(row.id, { status: "failed", error: "Interrupted: the process stopped while this reaction ran" })
+            )
+            continue
+          }
+          const cause = yield* loadCause(row.eventId, handler)
+          yield* FiberSet.run(fibers, run({ reactionId: row.id, handler, cause }))
+        }
+
         const decodeRows = <S extends Schema.Top>(schema: S, rows: ReadonlyArray<object>) =>
           Schema.decodeUnknownEffect(Schema.Array(schema) as unknown as Schema.Codec<ReadonlyArray<S["Type"]>>)(
             rows.map(withNumericTime)
@@ -301,17 +333,19 @@ export class Will extends Context.Service<
                     yield* Effect.orDie(sql`
                     INSERT INTO will_commands (id, tag, payload, "createdAt")
                     VALUES (${commandId}, ${command.tag}, ${JSON.stringify(encoded)}, ${createdAt})`)
-                    return yield* Effect.orDie(
+                    const records = yield* Effect.orDie(
                       Effect.forEach(written, (event) => append(handler.command.events, event, commandId, null))
                     )
+                    const jobs = yield* Effect.orDie(enqueue(records))
+                    return { records, jobs }
                   })
                 )
                 .pipe(Effect.catchIf(SqlError.isSqlError, (error) => Effect.die(error))) as Effect.Effect<
-                ReadonlyArray<typeof AppendedEventSchema.Type>,
+                { readonly records: ReadonlyArray<typeof AppendedEventSchema.Type>; readonly jobs: ReadonlyArray<Job> },
                 unknown
               >
-              yield* fanOut(appended)
-              return { commandId, events: appended.map((record) => ({ id: record.id, tag: record.tag })) }
+              yield* start(appended.jobs)
+              return { commandId, events: appended.records.map((record) => ({ id: record.id, tag: record.tag })) }
             }) as Effect.Effect<any, any>,
           idle: FiberSet.awaitEmpty(fibers),
           log: Effect.gen(function* () {

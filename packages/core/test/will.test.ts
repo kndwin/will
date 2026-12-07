@@ -111,9 +111,25 @@ const makeReactionHandler = (durable: boolean) =>
     Match.orElse(() => SendReceiptReactionHandler)
   )
 
-const makeLayer = (durable: boolean) =>
+const makeInterrupted = (status: string) =>
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`INSERT INTO invoices (id, total, status) VALUES ('inv_9', 70, 'paid')`
+      yield* sql`INSERT INTO will_commands (id, tag, payload, "createdAt") VALUES ('cmd_9', 'PayInvoice', '{}', 1)`
+      yield* sql`
+        INSERT INTO will_events (id, tag, key, payload, "commandId", "reactionId", "createdAt")
+        VALUES ('evt_0', 'InvoicePaid', 'inv_9', '{"invoiceId":"inv_9","amount":70}', 'cmd_9', NULL, 1)`
+      yield* sql`
+        INSERT INTO will_reactions (id, tag, "eventId", "commandId", status, error, "createdAt")
+        VALUES ('rxn_9', 'SendReceipt', 'evt_0', 'cmd_9', ${status}, NULL, 1)`
+    })
+  )
+
+const makeLayer = (durable: boolean, before: Layer.Layer<never, unknown, SqlClient.SqlClient> = Layer.empty) =>
   Will.layer([InvoiceModule]).pipe(
     Layer.provide([IssueInvoiceCommandHandler, PayInvoiceCommandHandler, makeReactionHandler(durable)]),
+    Layer.provideMerge(before),
     Layer.provideMerge(Tables),
     Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
     Layer.provide(WorkflowEngine.layerMemory)
@@ -211,6 +227,64 @@ describe("Will", () => {
       )
       assert.include(sent, "inv_4")
     }).pipe(Effect.provide(makeLayer(true)))
+  )
+
+  it.effect("runs a reaction that was pending when the process stopped", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      // Act
+      yield* will.idle
+      const log = yield* will.log
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(receipts, [{ invoice_id: "inv_9" }])
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.id, row.status]),
+        [["rxn_9", "done"]]
+      )
+      assert.deepStrictEqual(
+        log.events.map((row) => [row.tag, row.reactionId]),
+        [
+          ["InvoicePaid", null],
+          ["ReceiptSent", "rxn_9"]
+        ]
+      )
+    }).pipe(Effect.provide(makeLayer(false, makeInterrupted("pending"))))
+  )
+
+  it.effect("runs a durable reaction again when the process stopped while it ran", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      // Act
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.id, row.status]),
+        [["rxn_9", "done"]]
+      )
+    }).pipe(Effect.provide(makeLayer(true, makeInterrupted("running"))))
+  )
+
+  it.effect("fails a plain reaction that was running when the process stopped, without running it again", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      // Act
+      yield* will.idle
+      const log = yield* will.log
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(receipts, [])
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.id, row.status, row.error]),
+        [["rxn_9", "failed", "Interrupted: the process stopped while this reaction ran"]]
+      )
+    }).pipe(Effect.provide(makeLayer(false, makeInterrupted("running"))))
   )
 })
 

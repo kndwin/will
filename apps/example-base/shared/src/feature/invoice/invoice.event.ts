@@ -15,3 +15,8 @@ export const ReceiptSentEvent = Event.make("ReceiptSent", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
 })
+
+export const ReceiptFailedEvent = Event.make("ReceiptFailed", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
+})

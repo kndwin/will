@@ -36,6 +36,9 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   goes on the handler's layer, piped through the reaction's own `durable`:
   `X.toLayer(handle).pipe(X.durable({ retry }))`, where `retry` is the `Schedule` a failed run is retried on. A
   handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
+- A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event, then goes to
+  `running` and `done` or `failed`. `Will.layer` picks up rows left `pending` or `running` when it is built: it runs
+  them, except a plain reaction left `running`, which it records as failed. So Will's tables must exist first.
 - A command and a reaction are service classes (`Command.Service`, `Reaction.Service`), and a handler is a Layer for
   one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services). A module
   lists the classes; `Will.layer` requires every handler, so a missing one is a type error. A handler may use the

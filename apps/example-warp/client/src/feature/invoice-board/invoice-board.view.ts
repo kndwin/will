@@ -21,6 +21,7 @@ const getReceiptLabel = (invoice: (typeof InvoiceBoardModelSchema.Type)["invoice
   Match.value(invoice).pipe(
     Match.when({ status: "open" }, () => "Open"),
     Match.when({ receipt: "none" }, () => "Paid · sending receipt…"),
+    Match.when({ receipt: "failed" }, () => "Paid · receipt failed"),
     Match.orElse(() => "Paid · receipt sent")
   )
 

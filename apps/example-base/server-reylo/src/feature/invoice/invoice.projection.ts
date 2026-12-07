@@ -1,6 +1,16 @@
 import * as Projection from "@will/core/projection"
-import { InvoiceIssuedEvent, InvoicePaidEvent, ReceiptSentEvent } from "@will/example-base-shared/invoice-event"
-import { insertInvoice, markInvoicePaid, markReceiptSent } from "../../platform/query/query.generated.ts"
+import {
+  InvoiceIssuedEvent,
+  InvoicePaidEvent,
+  ReceiptFailedEvent,
+  ReceiptSentEvent
+} from "@will/example-base-shared/invoice-event"
+import {
+  insertInvoice,
+  markInvoicePaid,
+  markReceiptFailed,
+  markReceiptSent
+} from "../../platform/query/query.generated.ts"
 import * as ReyloSql from "../../platform/reylo-sql/reylo-sql.make.ts"
 
 export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], () => ({
@@ -8,6 +18,7 @@ export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePai
   InvoicePaid: ({ payload }) => ReyloSql.makeRun(markInvoicePaid, { invoiceId: payload.invoiceId })
 }))
 
-export const ReceiptProjection = Projection.make([ReceiptSentEvent], () => ({
-  ReceiptSent: ({ payload }) => ReyloSql.makeRun(markReceiptSent, payload)
+export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFailedEvent], () => ({
+  ReceiptSent: ({ payload }) => ReyloSql.makeRun(markReceiptSent, payload),
+  ReceiptFailed: ({ payload }) => ReyloSql.makeRun(markReceiptFailed, payload)
 }))

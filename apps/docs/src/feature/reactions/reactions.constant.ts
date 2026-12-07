@@ -39,6 +39,15 @@ export const reactionsPage: typeof PageSchema.Type = {
       ]
     },
     {
+      heading: "Surviving a restart",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "A reaction's row is written to will_reactions as pending in the transaction that appends its event, so an event can't commit without the reactions it owes. The row goes to running when the handler starts, and to done or failed when it ends; done is written in the same transaction as the events the handler returned. When Will.layer is built it picks up every row left pending or running: a pending one runs, a running durable one runs again, and a running plain one is recorded as failed, since nobody can tell how far it got. Will's tables must exist before the layer is built."
+        }
+      ]
+    },
+    {
       heading: "Durable reactions",
       blocks: [
         {
@@ -51,6 +60,8 @@ export const reactionsPage: typeof PageSchema.Type = {
           rows: [
             ["Runs as", "an Effect", "the same Effect, inside a Workflow the runtime owns"],
             ["After a failure", "is recorded as failed", "is retried on its Schedule"],
+            ["After a restart, if it had not started", "runs", "runs"],
+            ["After a restart, if it was running", "is recorded as failed, not run again", "runs again"],
             ["Good for", "work that is cheap and safe to repeat", "payments, mail, anything slow or costly to repeat"]
           ]
         }

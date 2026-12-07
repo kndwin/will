@@ -140,6 +140,44 @@ export declare namespace markInvoicePaid {
 /**
  * ```sql
  * update invoices
+ * set receipt = 'failed'
+ * where id = :invoiceId
+ * ```
+ */
+export const markReceiptFailed = reylo.defineSqliteQuery({
+  sql: "update invoices\nset receipt = 'failed'\nwhere id = :invoiceId\n",
+  params: ["invoiceId"],
+  cardinality: "none",
+  text: "update invoices\nset receipt = 'failed'\nwhere id = ?",
+  order: ["invoiceId"],
+  inputs: {"invoiceId":{"type":{"kind":"text","encoding":"UTF-8","ill_formed":true},"nullable":false}},
+  columns: [],
+  source: "src/feature/invoice/mark-receipt-failed.sql",
+  sqlcommenter: true,
+  jsonSchema: {"input":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"invoiceId":{"type":"string"}},"required":["invoiceId"],"additionalProperties":false},"output":{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"null"}},
+}) as Query<{ invoiceId: string }, never, "none", "sqlite", import("reylo").SqliteQueryError<{
+  "SQLITE_CONSTRAINT": { columns: readonly ["customer"] | readonly ["id"] | readonly ["receipt"] | readonly ["rowid"] | readonly ["status"] | readonly ["total"]; table: "invoices" };
+  "SQLITE_CONSTRAINT_NOTNULL": { columns: readonly ["customer"] | readonly ["id"] | readonly ["receipt"] | readonly ["status"] | readonly ["total"]; table: "invoices" };
+  "SQLITE_CONSTRAINT_PRIMARYKEY": { columns: readonly ["id"]; table: "invoices" };
+  "SQLITE_CONSTRAINT_ROWID": { columns: readonly ["rowid"]; table: "invoices" };
+}>> & {
+  readonly source: string;
+  readonly "~standard": { readonly query: { readonly columns: readonly [] } };
+};
+export declare namespace markReceiptFailed {
+  type Params = { invoiceId: string };
+  type Row = never;
+  type QueryError = import("reylo").SqliteQueryError<{
+    "SQLITE_CONSTRAINT": { columns: readonly ["customer"] | readonly ["id"] | readonly ["receipt"] | readonly ["rowid"] | readonly ["status"] | readonly ["total"]; table: "invoices" };
+    "SQLITE_CONSTRAINT_NOTNULL": { columns: readonly ["customer"] | readonly ["id"] | readonly ["receipt"] | readonly ["status"] | readonly ["total"]; table: "invoices" };
+    "SQLITE_CONSTRAINT_PRIMARYKEY": { columns: readonly ["id"]; table: "invoices" };
+    "SQLITE_CONSTRAINT_ROWID": { columns: readonly ["rowid"]; table: "invoices" };
+  }>;
+}
+
+/**
+ * ```sql
+ * update invoices
  * set receipt = 'sent'
  * where id = :invoiceId
  * ```

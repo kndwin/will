@@ -33,8 +33,8 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 
 - A command kicks off events. Every event is tied back to a command.
 - A reaction triggers off an event and returns new events. Durability is not part of the reaction: it
-  goes on the handler's layer, as `Reaction.toLayer(handle, { durable: { retry } })` or as
-  `Durable.make(Reaction, { retry })` merged in, where `retry` is the `Schedule` a failed run is retried on. A
+  goes on the handler's layer, piped through the reaction's own `durable`:
+  `X.toLayer(handle).pipe(X.durable({ retry }))`, where `retry` is the `Schedule` a failed run is retried on. A
   handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
 - A command and a reaction are service classes (`Command.Service`, `Reaction.Service`), and a handler is a Layer for
   one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services). A module

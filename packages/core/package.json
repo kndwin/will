@@ -19,7 +19,6 @@
     "./command": "./src/feature/command/command.make.ts",
     "./projection": "./src/feature/projection/projection.make.ts",
     "./reaction": "./src/feature/reaction/reaction.make.ts",
-    "./durable": "./src/feature/reaction/durable.make.ts",
     "./call-stack": "./src/feature/call-stack/call-stack.pure.ts",
     "./call-stack-schema": "./src/feature/call-stack/call-stack.schema.ts",
     "./module": "./src/platform/module/module.make.ts",

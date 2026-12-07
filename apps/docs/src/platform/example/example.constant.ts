@@ -112,10 +112,13 @@ export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(
         yield* mailer.sendReceipt(cause.payload.invoiceId)
         return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
       })
-  }),
+  })
+).pipe(
 
   // durable: run once per event, and retried on this schedule when it fails
-  { durable: { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) } }
+  SendReceiptReaction.durable({
+    retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 }))
+  })
 )`
 
 export const moduleCode = `import * as Module from "@will/core/module"

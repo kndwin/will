@@ -37,8 +37,8 @@ export const glossaryPage: typeof PageSchema.Type = {
             },
             {
               name: "Durable reaction",
-              signature: "@will/core/durable",
-              text: "A reaction whose handler layer is marked durable with a retry Schedule: it runs once per event, and is run again on that schedule when it fails. The runtime does it with effect/workflow."
+              signature: "Reaction.durable",
+              text: "A reaction whose handler layer is piped through its durable({ retry }): it runs once per event, and is run again on that schedule when it fails. The runtime does it with effect/workflow."
             }
           ]
         }

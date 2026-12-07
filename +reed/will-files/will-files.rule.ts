@@ -40,7 +40,7 @@ export const WillFilesRule = Rule.make({
     points: [
       "A command and a reaction are service classes, declared apart from their handlers, so a client can import the declaration without the server code behind it.",
       "A handler is a Layer for its class: `PayInvoiceCommand.toLayer(…)`, `Layer.succeed(PayInvoiceCommand, …)` or `Layer.effect(…)` when it needs other services. A module lists the classes, and `Will.layer` requires each handler, so a missing one is a type error.",
-      "Durability belongs to the reaction's handler layer, not the reaction: `toLayer(handle, { durable: { retry } })`, or `Durable.make(Reaction, { retry })` merged in.",
+      "Durability belongs to the reaction's handler layer, not the reaction: pipe the layer through `SendReceiptReaction.durable({ retry })`.",
       "A command handler never writes a table and a projection never does anything else. Side effects go in a reaction handler.",
       "Will owns the writes: commands and events. A read is a `*.query.ts` over the tables, or a Warp shape, and never goes through Will.",
       "A `*.command.ts` is also where effect-ui's Commands live (`component-parts`): both are named `…Command`.",

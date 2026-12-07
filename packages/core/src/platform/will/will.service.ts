@@ -3,8 +3,7 @@ import { SqlClient, SqlError } from "effect/sql"
 import { Activity, Workflow, WorkflowEngine } from "effect/workflow"
 import type * as Command from "../../feature/command/command.make.ts"
 import type * as Event from "../event/event.make.ts"
-import * as Durable from "../../feature/reaction/durable.make.ts"
-import type * as Reaction from "../../feature/reaction/reaction.make.ts"
+import * as Reaction from "../../feature/reaction/reaction.make.ts"
 import { getGraphIssues } from "../../feature/call-stack/call-stack.pure.ts"
 import * as Module from "../module/module.make.ts"
 import {
@@ -25,7 +24,7 @@ interface BoundCommand {
 
 interface BoundReaction {
   readonly reaction: Reaction.Any
-  readonly durable: Durable.Options | undefined
+  readonly durable: Reaction.Durable | undefined
   readonly handle: (input: {
     readonly cause: Reaction.CauseEvent<string, unknown>
   }) => Effect.Effect<ReadonlyArray<typeof WrittenEventSchema.Type>, unknown, SqlClient.SqlClient>
@@ -79,7 +78,7 @@ export class Will extends Context.Service<
           module.reactions.map((reaction) => ({
             reaction,
             handle: Context.getUnsafe(context, reaction as any),
-            durable: Option.getOrUndefined(Context.getOption(context, Durable.makeKey(reaction.tag)))
+            durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
           }))
         )
         const projections = modules.flatMap((module) =>

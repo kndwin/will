@@ -7,7 +7,6 @@ import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/featur
 import * as Command from "../src/feature/command/command.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import * as Projection from "../src/feature/projection/projection.make.ts"
-import * as Durable from "../src/feature/reaction/durable.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Module from "../src/platform/module/module.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-sqlite/will.migration.ts"
@@ -97,14 +96,6 @@ const InvoiceModule = Module.make("invoice", {
   reactions: [SendReceiptReaction]
 })
 
-const Handlers = Layer.mergeAll(IssueInvoiceCommandHandler, PayInvoiceCommandHandler, SendReceiptReactionHandler)
-
-const makeDurability = (durable: boolean) =>
-  Match.value(durable).pipe(
-    Match.when(true, () => Durable.make(SendReceiptReaction, { retry: Schedule.recurs(2) })),
-    Match.orElse(() => Layer.empty)
-  )
-
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
@@ -114,9 +105,15 @@ const Tables = Layer.effectDiscard(
   })
 )
 
+const makeReactionHandler = (durable: boolean) =>
+  Match.value(durable).pipe(
+    Match.when(true, () => SendReceiptReactionHandler.pipe(SendReceiptReaction.durable({ retry: Schedule.recurs(2) }))),
+    Match.orElse(() => SendReceiptReactionHandler)
+  )
+
 const makeLayer = (durable: boolean) =>
   Will.layer([InvoiceModule]).pipe(
-    Layer.provide([Handlers, makeDurability(durable)]),
+    Layer.provide([IssueInvoiceCommandHandler, PayInvoiceCommandHandler, makeReactionHandler(durable)]),
     Layer.provideMerge(Tables),
     Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
     Layer.provide(WorkflowEngine.layerMemory)

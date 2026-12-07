@@ -1,4 +1,3 @@
-import * as Durable from "@will/core/durable"
 import { Effect, Layer, Schedule } from "effect"
 import { SqlClient } from "effect/sql"
 import * as TodoNotify from "./todo-notify.make.ts"
@@ -20,11 +19,7 @@ export const NotifyAssigneeReactionHandler = Layer.effect(
         (event) => [event]
       )
   })
-).pipe(
-  Layer.merge(
-    Durable.make(NotifyAssigneeReaction, { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
-  )
-)
+).pipe(NotifyAssigneeReaction.durable({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }))
 
 export const CloseListReactionHandler = Layer.succeed(CloseListReaction, ({ cause }) =>
   Effect.gen(function* () {
@@ -56,8 +51,4 @@ export const NotifyListReactionHandler = Layer.effect(
         )
       })
   })
-).pipe(
-  Layer.merge(
-    Durable.make(NotifyListReaction, { retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
-  )
-)
+).pipe(NotifyListReaction.durable({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) }))

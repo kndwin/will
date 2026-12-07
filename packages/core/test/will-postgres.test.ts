@@ -43,10 +43,9 @@ const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], (sql)
   NoteIndexed: ({ payload }) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
 }))
 
-const IndexNoteReactionHandler = IndexNoteReaction.toLayer(
-  ({ cause }) => Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })]),
-  { durable: { retry: Schedule.recurs(1) } }
-)
+const IndexNoteReactionHandler = IndexNoteReaction.toLayer(({ cause }) =>
+  Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })])
+).pipe(IndexNoteReaction.durable({ retry: Schedule.recurs(1) }))
 
 const NoteModule = Module.make("note", {
   commands: [AddNoteCommand],

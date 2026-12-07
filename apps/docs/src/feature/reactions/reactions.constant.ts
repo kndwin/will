@@ -43,7 +43,7 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "By default a reaction is a plain Effect. Give its handler layer durable: { retry }, or merge Durable.make(Reaction, { retry }) into it, and the runtime runs it once per event: a handler that finished is never run again for that event, and one that failed is run again on the retry Schedule. The reaction says what happens and the layer says how well it must survive; the handler's body stays a plain Effect either way. Today the runtime does this with a Workflow from effect/workflow, keyed by the event, with the handler as its one Activity."
+          text: "By default a reaction is a plain Effect. Pipe its handler layer through the reaction's own durable({ retry }) and the runtime runs it once per event: a handler that finished is never run again for that event, and one that failed is run again on the retry Schedule. The reaction says what happens and the layer says how well it must survive; the handler's body stays a plain Effect either way. Today the runtime does this with a Workflow from effect/workflow, keyed by the event, with the handler as its one Activity."
         },
         {
           _tag: "Table",

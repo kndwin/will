@@ -1,7 +1,6 @@
 import { Context, Effect, Layer, type Schedule, type Scope } from "effect"
 import type { SqlClient } from "effect/sql"
 import type * as Event from "../../platform/event/event.make.ts"
-import * as Durable from "./durable.make.ts"
 
 export interface CauseEvent<Tag extends string, Payload> {
   readonly id: string
@@ -24,12 +23,18 @@ export interface Reaction<
   readonly on: On
   readonly events: ReadonlyArray<Events>
   toLayer<LE = never, LR = never>(
-    build: Handle<On, Events> | Effect.Effect<Handle<On, Events>, LE, LR>,
-    options?: { readonly durable?: { readonly retry: Schedule.Schedule<any, unknown, any, any> } }
+    build: Handle<On, Events> | Effect.Effect<Handle<On, Events>, LE, LR>
   ): Layer.Layer<Self, LE, Exclude<LR, Scope.Scope>>
+  durable(options: Durable): <LE, LR>(handler: Layer.Layer<Self, LE, LR>) => Layer.Layer<Self, LE, LR>
+}
+
+export interface Durable {
+  readonly retry: Schedule.Schedule<any, unknown, any, any>
 }
 
 export interface Any extends Pick<Reaction<any, string, Event.Any, Event.Any>, "key" | "tag" | "on" | "events"> {}
+
+export const makeDurableKey = (tag: string) => Context.Service<any, Durable>()(`@will/Reaction/${tag}/durable`)
 
 const makeHandlerLayer = (key: Context.Key<any, any>, build: unknown): Layer.Layer<any, any, any> => {
   if (Effect.isEffect(build)) {
@@ -48,19 +53,14 @@ export const Service =
     }
   ): Reaction<Self, Tag, On, Events[number]> => {
     const Base = Context.Service<any, any>()(`@will/Reaction/${tag}`)
-    const reaction = Object.assign(Base, {
+    return Object.assign(Base, {
       tag,
       on: options.on,
       events: options.events,
-      toLayer: (build: unknown, given?: { readonly durable?: Durable.Options }) => {
-        const handler = makeHandlerLayer(Base, build)
-        if (given?.durable === undefined) {
-          return handler
-        }
-        return Layer.merge(handler, Durable.make(reaction, given.durable))
-      }
-    })
-    return reaction as any
+      toLayer: (build: unknown) => makeHandlerLayer(Base, build),
+      durable: (durability: Durable) => (handler: Layer.Layer<any, any, any>) =>
+        Layer.merge(handler, Layer.succeed(makeDurableKey(tag), durability))
+    }) as any
   }
 
 export const make = <const Tag extends string, On extends Event.Any, const Events extends ReadonlyArray<Event.Any>>(

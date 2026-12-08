@@ -60,17 +60,44 @@
       }
       .will-demo-strip {
         display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
       }
       .will-demo-strip > * + * {
         border-left: 1px solid var(--gray-5);
       }
       .will-demo-row {
         display: grid;
-        grid-template-columns: 3ch minmax(0, 21ch) minmax(0, 20ch) minmax(60px, 1fr);
+        grid-template-columns: 3ch minmax(0, 20ch) minmax(0, 16ch) minmax(60px, 1fr);
         gap: 12px;
         align-items: center;
         white-space: nowrap;
+        height: 26px;
+        padding: 0 10px;
+      }
+      .will-demo-track {
+        position: relative;
+        align-self: stretch;
+        overflow: hidden;
+      }
+      .will-demo-bar {
+        position: absolute;
+        top: calc(50% - 6px);
+        height: 12px;
+        transition:
+          left 0.5s ease,
+          width 0.5s ease;
+      }
+      .will-demo-now,
+      .will-demo-tick {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        transition: left 0.5s ease;
+      }
+      .will-demo-tick {
+        padding-left: 4px;
+        font-size: 11px;
+        line-height: 26px;
       }
       .will-demo-stacks {
         display: grid;

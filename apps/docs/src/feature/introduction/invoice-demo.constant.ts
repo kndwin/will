@@ -31,7 +31,11 @@ export const invoiceDemoInvoiceLimit = 6
 
 export const invoiceDemoAttempts = 4
 
-export const invoiceDemoSpan = 6
+export const invoiceDemoSpan = 8
+
+export const invoiceDemoTickSeconds = 1.3
+
+export const invoiceDemoWindow = 12
 
 export const invoiceDemoTick = "1300 millis"
 

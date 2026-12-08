@@ -83,8 +83,8 @@ export class Will extends Context.Service<
     | Exclude<
         | Command.Identifier<Commands[number]>
         | Command.Identifier<Reactions[number]>
-        | Event.ProjectedOf<Commands[number]["events"][number]>
-        | Event.ProjectedOf<Reactions[number]["events"][number]>,
+        | Event.Identifier<Commands[number]["events"][number]>
+        | Event.Identifier<Reactions[number]["events"][number]>,
         WorkflowEngine.WorkflowInstance | WorkflowEngine.WorkflowEngine
       >
   > =>
@@ -111,11 +111,11 @@ export class Will extends Context.Service<
           handle: Context.getUnsafe(context, reaction as any),
           durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
         }))
-        const projections = new Map<string, Event.Project<unknown>>(
+        const projections = new Map<string, Event.Handle<Schema.Top>>(
           [
             ...declared.commands.flatMap((command) => command.events),
             ...reactions.flatMap((item) => item.reaction.events)
-          ].map((event) => [event.tag, Context.getUnsafe(context, event.projection)])
+          ].map((event) => [event.tag, Context.getUnsafe(context, event as any)])
         )
 
         const nextId = (prefix: string) =>
@@ -149,12 +149,12 @@ export class Will extends Context.Service<
             )
             yield* sql`
               INSERT INTO will_events (id, tag, key, payload, "commandId", "reactionId", "createdAt")
-              VALUES (${id}, ${written._tag}, ${event.key(written.payload)}, ${JSON.stringify(encoded)},
+              VALUES (${id}, ${written._tag}, ${event.aggregate(written.payload)}, ${JSON.stringify(encoded)},
                 ${commandId}, ${reactionId}, ${createdAt})`
             const projected = { id, commandId, payload: written.payload }
             const project = projections.get(written._tag)
             if (project !== undefined) {
-              yield* Effect.provideService(project(projected, sql), SqlClient.SqlClient, sql)
+              yield* Effect.provideService(project(projected), SqlClient.SqlClient, sql)
             }
             return {
               id,

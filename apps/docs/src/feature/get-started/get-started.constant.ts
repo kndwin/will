@@ -6,7 +6,7 @@ import {
   commandHandlerCode,
   eventCode,
   eventStacks,
-  projectionCode,
+  eventHandlerCode,
   reactionCode,
   reactionHandlerCode,
   runCode,
@@ -33,7 +33,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Start with the events: the facts the module records. Each is made with Event.make and has a tag, a payload Schema and a key."
+          text: "Start with the events: the facts the module records. Each is an Event.Service class and has a tag, a payload Schema and a key."
         },
         { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" }
       ]
@@ -54,9 +54,9 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "A projection says what each event does to a table, and that is all an event can do. Will appends a command's events and runs their projections in one transaction, so the tables are never behind the log."
+          text: "An event's handler is its projection: it says what the event does to a table, and that is all an event can do. Will appends a command's events and runs their projections in one transaction, so the tables are never behind the log."
         },
-        { _tag: "Code", title: "invoice.projection.ts", code: projectionCode, language: "ts" }
+        { _tag: "Code", title: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" }
       ]
     },
     {
@@ -86,7 +86,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Will.layer takes the commands and reactions and gives back the Will service. It needs a handler for each, and a projection for every event they can write: one left out is a type error. dispatch runs a command in one transaction, then forks the reactions its events set off. The layer fails to build if a reaction leads back to itself."
+          text: "Will.layer takes the commands and reactions and gives back the Will service. It needs a handler for each, and an event handler for every event they can write: one left out is a type error. dispatch runs a command in one transaction, then forks the reactions its events set off. The layer fails to build if a reaction leads back to itself."
         },
         {
           _tag: "Text",

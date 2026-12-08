@@ -1,5 +1,5 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
-import { projectionCode } from "../../platform/example/example.constant.ts"
+import { eventHandlerCode } from "../../platform/example/example.constant.ts"
 
 const transaction = `BEGIN
   -- the handler reads
@@ -22,12 +22,12 @@ export const projectionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "A projection is a Layer for an event: InvoicePaidEvent.toLayer takes the statement that event runs, and Projection.make does the same for several events in one Layer. Will.layer requires one for every event its commands and reactions can write, so an event nobody projects is a type error. A projection has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
+          text: "An event is declared like a command and a reaction, as a class, and its projection is its handler: InvoicePaidEvent.toLayer takes the statement that event runs and gives back a Layer. Will.layer requires one for every event its commands and reactions can write, so an event nobody projects is a type error. An event handler has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
         },
-        { _tag: "Code", title: "invoice.projection.ts", code: projectionCode, language: "ts" },
+        { _tag: "Code", title: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
         {
           _tag: "Text",
-          text: "The handler gets the event and the SqlClient, and returns an Effect; with effect-qb or reylo it ignores the client and runs its own plan. An event has one projection. If it has to change two tables, that one handler writes both, and an event that changes none still says so, with a handler that does nothing."
+          text: "The handler gets the event and returns an Effect. Like a command handler it takes the SqlClient from context, so it can be raw effect/sql, an effect-qb plan or a reylo query, and whichever it is runs in Will's transaction. An event has one handler. If it has to change two tables, that one handler writes both, and an event that changes none still says so, with a handler that does nothing."
         }
       ]
     },

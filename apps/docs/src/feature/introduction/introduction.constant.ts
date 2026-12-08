@@ -4,7 +4,7 @@ import {
   commandStacks,
   eventCode,
   eventStacks,
-  projectionCode,
+  eventHandlerCode,
   reactionCode
 } from "../../platform/example/example.constant.ts"
 
@@ -13,7 +13,7 @@ export const introductionCode: typeof BlockSchema.Type = {
   files: [
     { name: "invoice.command.ts", code: commandCode, language: "ts" },
     { name: "invoice.event.ts", code: eventCode, language: "ts" },
-    { name: "invoice.projection.ts", code: projectionCode, language: "ts" },
+    { name: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
     { name: "invoice.reaction.ts", code: reactionCode, language: "ts" }
   ]
 }

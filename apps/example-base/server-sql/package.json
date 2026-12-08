@@ -2,11 +2,11 @@
   "name": "@will/example-base-server-sql",
   "version": "0.0.0",
   "private": true,
-  "description": "The invoices example's server on effect/sql: command handlers, projections and queries written as SQL, plus a todo module whose reactions chain into notifications.",
+  "description": "The invoices example's server on effect/sql: command handlers, event handlers and queries written as SQL, plus a todo module whose reactions chain into notifications.",
   "type": "module",
   "exports": {
     "./server": "./src/platform/server/server.make.ts",
-    "./invoice-projection": "./src/feature/invoice/invoice.projection.ts",
+    "./invoice-event-handler": "./src/feature/invoice/invoice.event-handler.ts",
     "./invoice-command-handler": "./src/feature/invoice/invoice.command-handler.ts",
     "./invoice-migration": "./src/feature/invoice/invoice.migration.ts"
   },

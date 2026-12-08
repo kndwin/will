@@ -7,9 +7,11 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 - chore: a `weft-components` rule keeps `style` attributes and class names out of `*.view.ts`. The docs and example views are rebuilt on Weft components (`Waterfall`, `Demo…`, `Content…`, `Hero`, new `Text` and `CodeBlock` options), and the demo's CSS is gone from `index.html`.
 - feat: the introduction demo shows its requests as a waterfall: a header row with a time axis, one flat row per command, event and reaction, bars on one shared axis and a mark for now.
 
-- feat!: a projection is a Layer for its event. `InvoicePaidEvent.toLayer((event, sql) => …)` projects one event, and
-  `Projection.make([events], { Tag: (event, sql) => … })` now returns one Layer for several. `Will.layer` requires a
-  projection for every event its commands and reactions can write, so a missing one is a type error.
+- feat!: an event is declared like a command and a reaction: `class InvoicePaidEvent extends
+  Event.Service<InvoicePaidEvent>()("InvoicePaid", { payload, key })`. Its projection is its handler, a Layer in
+  `x.event-handler.ts`: `InvoicePaidEvent.toLayer((event) => …)`. The handler is not passed `sql`: it takes the
+  `SqlClient` from context, as a command handler does. `Will.layer` requires one for every event its commands and
+  reactions can write, so a missing one is a type error. `Projection` and the `x.projection.ts` file kind are gone.
 - feat!: `Module` is gone. `Will.layer({ commands, reactions })` takes the classes directly, and `Will.makeGraph` takes
   the same lists. The `x.module.ts` file kind is removed.
 - feat: `getEventStack` reads the call stack that follows from one event. The docs show the stacks of each command and

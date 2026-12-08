@@ -23,7 +23,7 @@ export const eventsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Event.make declares one event: a tag, a payload Schema and a key, the id of the thing the event is about. Each event is its own value, so a command and a reaction name exactly the events they may write, and a handler writes one with its make."
+          text: "Event.Service declares one event as a class: a tag, a payload Schema and a key, the id of the thing the event is about. Each event is its own class, so a command and a reaction name exactly the events they may write, and a handler writes one with its make."
         },
         { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" },
         {

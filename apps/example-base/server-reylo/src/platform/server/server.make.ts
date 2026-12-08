@@ -9,7 +9,12 @@ import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-share
 import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
 import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
-import { InvoiceProjection, ReceiptProjection } from "../../feature/invoice/invoice.projection.ts"
+import {
+  InvoiceIssuedEventHandler,
+  InvoicePaidEventHandler,
+  ReceiptFailedEventHandler,
+  ReceiptSentEventHandler
+} from "../../feature/invoice/invoice.event-handler.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 
 export const makeWill = () =>
@@ -21,8 +26,10 @@ export const makeWill = () =>
       IssueInvoiceCommandHandler,
       PayInvoiceCommandHandler,
       SendReceiptReactionHandler,
-      InvoiceProjection,
-      ReceiptProjection
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler,
+      ReceiptFailedEventHandler
     ]),
     Layer.provide(WorkflowEngine.layerMemory)
   )

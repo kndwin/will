@@ -3,35 +3,36 @@ import type { BlockSchema } from "../content/content.schema.ts"
 export const eventCode = `import * as Event from "@will/core/event"
 import { Schema } from "effect"
 
-export const InvoiceIssuedEvent = Event.make("InvoiceIssued", {
+// a class, like a command and a reaction: its handler is a Layer
+export class InvoiceIssuedEvent extends Event.Service<InvoiceIssuedEvent>()("InvoiceIssued", {
   payload: { invoiceId: Schema.String, customer: Schema.String, total: Schema.Number },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-export const InvoicePaidEvent = Event.make("InvoicePaid", {
+export class InvoicePaidEvent extends Event.Service<InvoicePaidEvent>()("InvoicePaid", {
   payload: { invoiceId: Schema.String, amount: Schema.Number },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-export const ReceiptSentEvent = Event.make("ReceiptSent", {
+export class ReceiptSentEvent extends Event.Service<ReceiptSentEvent>()("ReceiptSent", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-export const ReceiptFailedEvent = Event.make("ReceiptFailed", {
+export class ReceiptFailedEvent extends Event.Service<ReceiptFailedEvent>()("ReceiptFailed", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-export const InvoiceClosedEvent = Event.make("InvoiceClosed", {
+export class InvoiceClosedEvent extends Event.Service<InvoiceClosedEvent>()("InvoiceClosed", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-export const InvoiceFlaggedEvent = Event.make("InvoiceFlagged", {
+export class InvoiceFlaggedEvent extends Event.Service<InvoiceFlaggedEvent>()("InvoiceFlagged", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
-})`
+}) {}`
 
 export const commandCode = `import * as Command from "@will/core/command"
 import { Schema } from "effect"
@@ -78,7 +79,8 @@ export const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) 
   })
 )`
 
-export const projectionCode = `import * as Projection from "@will/core/projection"
+export const eventHandlerCode = `import { Effect } from "effect"
+import { SqlClient } from "effect/sql"
 import {
   InvoiceClosedEvent,
   InvoiceFlaggedEvent,
@@ -88,40 +90,61 @@ import {
   ReceiptSentEvent
 } from "./invoice.event.ts"
 
-// a projection is a Layer for its event: Will.layer won't build without one
-export const ReceiptSentProjection = ReceiptSentEvent.toLayer(
-  ({ payload }, sql) => sql\`
-    UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
-  \`
-)
-
-export const ReceiptFailedProjection = ReceiptFailedEvent.toLayer(
-  ({ payload }, sql) => sql\`
-    UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
-  \`
-)
-
-// or several events at once: one Layer that provides a projection for each
-export const InvoiceProjection = Projection.make(
-  [InvoiceIssuedEvent, InvoicePaidEvent, InvoiceClosedEvent, InvoiceFlaggedEvent],
-  {
-    InvoiceIssued: ({ payload }, sql) => sql\`
+// the handler is a Layer for the event: Will.layer won't build without it
+// it projects the event to tables, in the transaction that appends it
+export const InvoiceIssuedEventHandler = InvoiceIssuedEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql\`
       INSERT INTO invoices (id, customer, total, status, receipt)
       VALUES (\${payload.invoiceId}, \${payload.customer}, \${payload.total}, 'open', 'none')
-    \`,
+    \`
+  })
+)
 
-    InvoicePaid: ({ payload }, sql) => sql\`
+export const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql\`
       UPDATE invoices SET status = 'paid' WHERE id = \${payload.invoiceId}
-    \`,
+    \`
+  })
+)
 
-    InvoiceClosed: ({ payload }, sql) => sql\`
+export const ReceiptSentEventHandler = ReceiptSentEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql\`
+      UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
+    \`
+  })
+)
+
+export const ReceiptFailedEventHandler = ReceiptFailedEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql\`
+      UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
+    \`
+  })
+)
+
+export const InvoiceClosedEventHandler = InvoiceClosedEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql\`
       UPDATE invoices SET status = 'closed' WHERE id = \${payload.invoiceId}
-    \`,
+    \`
+  })
+)
 
-    InvoiceFlagged: ({ payload }, sql) => sql\`
+export const InvoiceFlaggedEventHandler = InvoiceFlaggedEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql\`
       UPDATE invoices SET status = 'flagged' WHERE id = \${payload.invoiceId}
     \`
-  }
+  })
 )`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
@@ -205,10 +228,12 @@ import { Effect, Layer } from "effect"
 import { PayInvoiceCommandHandler } from "./invoice.command-handler.ts"
 import { PayInvoiceCommand } from "./invoice.command.ts"
 import {
-  InvoiceProjection,
-  ReceiptFailedProjection,
-  ReceiptSentProjection
-} from "./invoice.projection.ts"
+  InvoiceClosedEventHandler,
+  InvoiceFlaggedEventHandler,
+  InvoicePaidEventHandler,
+  ReceiptFailedEventHandler,
+  ReceiptSentEventHandler
+} from "./invoice.event-handler.ts"
 import {
   CloseInvoiceReactionHandler,
   FlagInvoiceReactionHandler,
@@ -222,16 +247,18 @@ export const WillLive = Will.layer({
   reactions: [SendReceiptReaction, CloseInvoiceReaction, FlagInvoiceReaction]
 }).pipe(
 
-  // a handler, or the projection of an event they can write, left out is a type error here
+  // a handler, or the handler of an event they can write, left out is a type error here
   // still needs a SqlClient, and a WorkflowEngine for the durable reaction
   Layer.provide([
     PayInvoiceCommandHandler,
     SendReceiptReactionHandler,
     CloseInvoiceReactionHandler,
     FlagInvoiceReactionHandler,
-    InvoiceProjection,
-    ReceiptSentProjection,
-    ReceiptFailedProjection
+    InvoicePaidEventHandler,
+    ReceiptSentEventHandler,
+    ReceiptFailedEventHandler,
+    InvoiceClosedEventHandler,
+    InvoiceFlaggedEventHandler
   ])
 )
 

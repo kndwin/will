@@ -1,6 +1,6 @@
 import {
   commandHandlerCode,
-  projectionCode,
+  eventHandlerCode,
   reactionCode,
   reactionHandlerCode,
   runCode
@@ -43,6 +43,6 @@ export const invoiceDemoFiles: ReadonlyArray<typeof CodeFileSchema.Type> = [
   { name: "invoice.reaction.ts", code: reactionCode, language: "ts" },
   { name: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" },
   { name: "invoice.command-handler.ts", code: commandHandlerCode, language: "ts" },
-  { name: "invoice.projection.ts", code: projectionCode, language: "ts" },
+  { name: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
   { name: "main.ts", code: runCode, language: "ts" }
 ]

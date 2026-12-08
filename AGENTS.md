@@ -5,7 +5,7 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
 
 ## Layout
 
-- `packages/core`: `@will/core`. `Event`, `Command`, `Projection` and `Reaction` declare a module, and
+- `packages/core`: `@will/core`. `Event`, `Command` and `Reaction` declare a module, and
   `Will.layer({ commands, reactions })` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`. Core ships no migration: those tables are a recipe, copied into a project by
   `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` (`bin/will.ts`, `src/feature/add`,
@@ -17,15 +17,15 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
     migration: each server creates its tables with its own tooling, in `platform/migration/migration.make.ts` (an
     effect/sql `Migrator`, with effect-qb's `Query.createTable` over the `*.table.ts` in `server-qb`) or, in
     `server-reylo`, `reylo migrate` over `reylo/schema.sql`. Will's tables come from `will add table` in each.
-  - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, projections and `*.query.ts` reads, written
+  - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, event handlers and `*.query.ts` reads, written
     with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
   - `client`: the effect-ui client. `WILL_API_URL` picks the server.
 - `apps/example-warp/{server,client}`: the same module with Warp. The server has the `commands` group only; every read
   is a shape over the table the events project to, never over Will's own tables.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
-- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.command.ts`,
-  `x.command-handler.ts`, `x.projection.ts`, `x.query.ts`, `x.reaction.ts` and `x.reaction-handler.ts`.
+- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.event-handler.ts`,
+  `x.command.ts`, `x.command-handler.ts`, `x.query.ts`, `x.reaction.ts` and `x.reaction-handler.ts`.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 
@@ -39,15 +39,16 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 - A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event, then goes to
   `running` and `done` or `failed`. `Will.layer` picks up rows left `pending` or `running` when it is built: it runs
   them, except a plain reaction left `running`, which it records as failed. So Will's tables must exist first.
-- A command and a reaction are service classes (`Command.Service`, `Reaction.Service`), and a handler is a Layer for
+- An event, a command and a reaction are service classes (`Event.Service`, `Command.Service`, `Reaction.Service`), and a handler is a Layer for
   one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services).
   `Will.layer` takes the classes and requires every handler, so a missing one is a type error. There is no `Module`
   value: a module is a folder. A handler may use the
   `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
-- An event only projects to tables, in the transaction that appends it. That is why reads stay consistent. A
-  projection is a Layer for its event: `XEvent.toLayer((event, sql) => …)` for one, `Projection.make([events], {…})`
-  for several. `Will.layer` requires one for every event its commands and reactions can write.
+- An event only projects to tables, in the transaction that appends it. That is why reads stay consistent. The
+  projection is the event's handler, in `x.event-handler.ts`: `XEvent.toLayer((event) => …)`, which takes the
+  `SqlClient` from context and is never passed it. `Will.layer` requires one for every event its commands and
+  reactions can write. There is no `Projection` module and no `x.projection.ts`.
 - Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.
 - After changing a `.sql` file or `reylo/schema.sql` in `server-reylo`, run
   `pnpm --filter @will/example-base-server-reylo generate` (after a schema change, `reylo migrate new <name>` first).

@@ -38,10 +38,10 @@ API can still change.
 
 ```ts
 // a fact
-export const InvoicePaidEvent = Event.make("InvoicePaid", {
+export class InvoicePaidEvent extends Event.Service<InvoicePaidEvent>()("InvoicePaid", {
   payload: { invoiceId: Schema.String, amount: Schema.Number },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
 // a command: read the tables, decide, return events
 export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("PayInvoice", {
@@ -50,9 +50,12 @@ export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("Pay
   error: InvoiceNotOpenError
 }) {}
 
-// a projection: the only thing an event does, given as a Layer for the event
-export const InvoicePaidProjection = InvoicePaidEvent.toLayer(
-  ({ payload }, sql) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
+// its handler projects it to tables: the only thing an event does, given as a Layer for the event
+export const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(({ payload }) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
+  })
 )
 
 // a reaction: after an event, side effects, then new events
@@ -61,15 +64,20 @@ export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()
   events: [ReceiptSentEvent]
 }) {}
 
-// a handler is a Layer for its command or reaction; this one is durable:
+// a handler is a Layer for its event, command or reaction; this one is durable:
 // run once per event, and retried on a schedule
 export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(sendReceipt).pipe(
   SendReceiptReaction.durable({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
 )
 
-// Will runs the commands and reactions it is given: a handler or a projection left out is a type error
+// Will runs the commands and reactions it is given: a handler left out is a type error
 export const WillLive = Will.layer({ commands: [PayInvoiceCommand], reactions: [SendReceiptReaction] }).pipe(
-  Layer.provide([PayInvoiceCommandHandler, SendReceiptReactionHandler, InvoicePaidProjection, ReceiptSentProjection])
+  Layer.provide([
+    PayInvoiceCommandHandler,
+    SendReceiptReactionHandler,
+    InvoicePaidEventHandler,
+    ReceiptSentEventHandler
+  ])
 )
 ```
 
@@ -97,11 +105,11 @@ coding agent writes more correct code by writing the correct call stack. See
 
 ## Apps
 
-| app                 | what it is                                                                                                                                                                                                                                                                                                                           |
-| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/docs`         | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft)                                                                                                                                                                                                                |
-| `apps/example-base` | invoices on Will alone. `shared` holds the events, commands and HTTP API; `server-sql`, `server-qb` and `server-reylo` write the same handlers, projections and queries with effect/sql, [effect-qb](https://github.com/relsunkaev/effect-qb) and [reylo](https://reylo.dev); the effect-ui `client` shows each command's call stack |
-| `apps/example-warp` | the same module with [Warp](https://github.com/kndwin/warp): the `server` takes commands and serves the invoices table as a shape, and the `client` reads it live                                                                                                                                                                    |
+| app                 | what it is                                                                                                                                                                                                                                                                                                              |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/docs`         | the docs at [will.kndwin.dev](https://will.kndwin.dev): effect-ui, styled with [weft](https://github.com/kndwin/weft)                                                                                                                                                                                                   |
+| `apps/example-base` | invoices on Will alone. `shared` holds the events, commands and HTTP API; `server-sql`, `server-qb` and `server-reylo` write the same handlers and queries with effect/sql, [effect-qb](https://github.com/relsunkaev/effect-qb) and [reylo](https://reylo.dev); the effect-ui `client` shows each command's call stack |
+| `apps/example-warp` | the same module with [Warp](https://github.com/kndwin/warp): the `server` takes commands and serves the invoices table as a shape, and the `client` reads it live                                                                                                                                                       |
 
 ## Develop
 

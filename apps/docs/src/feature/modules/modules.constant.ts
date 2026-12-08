@@ -8,7 +8,7 @@ const before = `invoice/
 const after = `invoice/
   invoice.event.ts         InvoiceIssued, InvoicePaid
   invoice.command.ts       PayInvoice: check, return InvoicePaid
-  invoice.projection.ts    InvoicePaid → invoices, a Layer for the event
+  invoice.event-handler.ts InvoicePaid → invoices, a Layer for the event
   invoice.reaction.ts      InvoicePaid → SendReceipt → ReceiptSent or ReceiptFailed`
 
 export const modulesPage: typeof PageSchema.Type = {

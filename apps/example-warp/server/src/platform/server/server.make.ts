@@ -6,7 +6,12 @@ import {
   IssueInvoiceCommandHandler,
   PayInvoiceCommandHandler
 } from "@will/example-base-server-sql/invoice-command-handler"
-import { InvoiceProjection, ReceiptProjection } from "@will/example-base-server-sql/invoice-projection"
+import {
+  InvoiceIssuedEventHandler,
+  InvoicePaidEventHandler,
+  ReceiptFailedEventHandler,
+  ReceiptSentEventHandler
+} from "@will/example-base-server-sql/invoice-event-handler"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
@@ -47,8 +52,10 @@ export const make = (config: { readonly streamsUrl: string; readonly publicStrea
           IssueInvoiceCommandHandler,
           PayInvoiceCommandHandler,
           SendReceiptReactionHandler,
-          InvoiceProjection,
-          ReceiptProjection
+          InvoiceIssuedEventHandler,
+          InvoicePaidEventHandler,
+          ReceiptSentEventHandler,
+          ReceiptFailedEventHandler
         ]),
         Layer.provide(WorkflowEngine.layerMemory)
       )

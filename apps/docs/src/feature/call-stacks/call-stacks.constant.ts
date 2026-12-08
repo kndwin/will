@@ -81,7 +81,7 @@ export const callStacksPage: typeof PageSchema.Type = {
           columns: ["Check", "What it catches"],
           rows: [
             ["Every event has a writer", "An event no command or reaction can return is dead."],
-            ["Every event has a projection", "An event nobody projects: Will.layer needs one for each, by type."],
+            ["Every event has a projection", "An event nobody projects: Will.layer needs a handler for each, by type."],
             ["A handler returns only declared events", "A command reaching into another module's facts."],
             ["Reactions don't loop", "A reaction whose events lead back to its own trigger."],
             ["Side effects sit in reactions", "An API call inside a command handler or a projection."]

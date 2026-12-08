@@ -9,7 +9,12 @@ import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-share
 import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
 import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
-import { InvoiceProjection, ReceiptProjection } from "../../feature/invoice/invoice.projection.ts"
+import {
+  InvoiceIssuedEventHandler,
+  InvoicePaidEventHandler,
+  ReceiptFailedEventHandler,
+  ReceiptSentEventHandler
+} from "../../feature/invoice/invoice.event-handler.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 import { TodoNotifier } from "../../feature/todo/todo-notifier.service.ts"
 import { AddTodoCommandHandler, CompleteTodoCommandHandler } from "../../feature/todo/todo.command-handler.ts"
@@ -19,7 +24,13 @@ import {
   NotifyListReactionHandler
 } from "../../feature/todo/todo.reaction-handler.ts"
 import { AddTodoCommand, CompleteTodoCommand } from "../../feature/todo/todo.command.ts"
-import { ListProjection, NotificationProjection, TodoProjection } from "../../feature/todo/todo.projection.ts"
+import {
+  ListCompletedEventHandler,
+  NotificationFailedEventHandler,
+  NotificationSentEventHandler,
+  TodoAddedEventHandler,
+  TodoCompletedEventHandler
+} from "../../feature/todo/todo.event-handler.ts"
 import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "../../feature/todo/todo.reaction.ts"
 
 export const makeWill = (options: { readonly unreachable: ReadonlyArray<string> } = { unreachable: [] }) =>
@@ -36,11 +47,15 @@ export const makeWill = (options: { readonly unreachable: ReadonlyArray<string> 
       NotifyAssigneeReactionHandler,
       CloseListReactionHandler,
       NotifyListReactionHandler,
-      InvoiceProjection,
-      ReceiptProjection,
-      TodoProjection,
-      ListProjection,
-      NotificationProjection
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler,
+      ReceiptFailedEventHandler,
+      TodoAddedEventHandler,
+      TodoCompletedEventHandler,
+      ListCompletedEventHandler,
+      NotificationSentEventHandler,
+      NotificationFailedEventHandler
     ]),
     Layer.provide(TodoNotifier.layer(options)),
     Layer.provide(WorkflowEngine.layerMemory)

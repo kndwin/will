@@ -4,7 +4,6 @@ import { Effect, Layer, Redacted, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import * as Command from "../src/feature/command/command.make.ts"
-import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-postgres/will.migration.ts"
@@ -12,15 +11,15 @@ import { Will } from "../src/platform/will/will.service.ts"
 
 const url = process.env["WILL_PG_URL"]
 
-const NoteAddedEvent = Event.make("NoteAdded", {
+class NoteAddedEvent extends Event.Service<NoteAddedEvent>()("NoteAdded", {
   payload: { noteId: Schema.String, text: Schema.String },
   key: (payload) => payload.noteId
-})
+}) {}
 
-const NoteIndexedEvent = Event.make("NoteIndexed", {
+class NoteIndexedEvent extends Event.Service<NoteIndexedEvent>()("NoteIndexed", {
   payload: { noteId: Schema.String },
   key: (payload) => payload.noteId
-})
+}) {}
 
 const AddNoteCommand = Command.make("AddNote", {
   payload: { noteId: Schema.String, text: Schema.String },
@@ -36,11 +35,19 @@ const AddNoteCommandHandler = Layer.succeed(AddNoteCommand, ({ payload }) =>
   Effect.succeed([NoteAddedEvent.make(payload)])
 )
 
-const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], {
-  NoteAdded: ({ payload }, sql) =>
-    sql`INSERT INTO will_test_notes (id, text, indexed) VALUES (${payload.noteId}, ${payload.text}, 'no')`,
-  NoteIndexed: ({ payload }, sql) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
-})
+const NoteAddedEventHandler = NoteAddedEvent.toLayer(({ payload }) =>
+  Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`INSERT INTO will_test_notes (id, text, indexed) VALUES (${payload.noteId}, ${payload.text}, 'no')`
+  )
+)
+
+const NoteIndexedEventHandler = NoteIndexedEvent.toLayer(({ payload }) =>
+  Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
+  )
+)
 
 const IndexNoteReactionHandler = IndexNoteReaction.toLayer(({ cause }) =>
   Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })])
@@ -56,7 +63,7 @@ const Tables = Layer.effectDiscard(
 )
 
 const TestLayer = Will.layer({ commands: [AddNoteCommand], reactions: [IndexNoteReaction] }).pipe(
-  Layer.provide([AddNoteCommandHandler, IndexNoteReactionHandler, NoteProjection]),
+  Layer.provide([AddNoteCommandHandler, IndexNoteReactionHandler, NoteAddedEventHandler, NoteIndexedEventHandler]),
   Layer.provideMerge(Tables),
   Layer.provideMerge(PgClient.layer({ url: Redacted.make(url ?? "") })),
   Layer.provide(WorkflowEngine.layerMemory)

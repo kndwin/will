@@ -25,11 +25,11 @@ export const glossaryPage: typeof PageSchema.Type = {
             {
               name: "Event",
               signature: "@will/core/event",
-              text: "A fact, named in the past tense, made with Event.make. It is only written by a command or a reaction."
+              text: "A fact, named in the past tense, declared as an Event.Service class. It is only written by a command or a reaction."
             },
             {
               name: "Projection",
-              text: "The SQL an event runs against tables. The only thing an event does, and it commits with the event."
+              text: "The SQL an event runs against tables, given as the event's handler: a Layer for the event. The only thing an event does, and it commits with the event."
             },
             {
               name: "Reaction",

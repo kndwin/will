@@ -22,12 +22,24 @@ import type {
 
 const pushed = (
   state: typeof DemoStateSchema.Type,
-  stack: Omit<typeof CallStackSchema.Type, "seq">,
+  stack: Pick<typeof CallStackSchema.Type, "command" | "invoiceId" | "rejected" | "reaction">,
   invoices: ReadonlyArray<typeof InvoiceSchema.Type>
 ): typeof DemoStateSchema.Type => ({
   ...state,
   invoices,
-  stacks: [{ ...stack, seq: state.seq }, ...state.stacks].slice(0, invoiceDemoLogSize),
+  stacks: [
+    {
+      ...stack,
+      seq: state.seq,
+      follow: null,
+      at: state.tick,
+      receiptFrom: null,
+      receiptTo: null,
+      followFrom: null,
+      followTo: null
+    },
+    ...state.stacks
+  ].slice(0, invoiceDemoLogSize),
   seq: state.seq + 1,
   touched: stack.invoiceId,
   rev: state.rev + 1
@@ -48,7 +60,7 @@ export const getDispatchedState = ({
   const open = state.invoices.some((invoice) => invoice.id === command.invoiceId && invoice.status === "open")
   return Match.value({ tag: command.tag, open }).pipe(
     Match.when({ tag: "IssueInvoice" }, () =>
-      pushed(state, { command: "IssueInvoice", invoiceId: issued.id, rejected: false, reaction: null, follow: null }, [
+      pushed(state, { command: "IssueInvoice", invoiceId: issued.id, rejected: false, reaction: null }, [
         ...state.invoices,
         issued
       ])
@@ -60,8 +72,7 @@ export const getDispatchedState = ({
           command: "PayInvoice",
           invoiceId: command.invoiceId,
           rejected: false,
-          reaction: { status: "pending", attempt: 0, outcome: null },
-          follow: null
+          reaction: { status: "pending", attempt: 0, outcome: null }
         },
         state.invoices.map((invoice) =>
           Match.value(invoice.id === command.invoiceId).pipe(
@@ -74,7 +85,7 @@ export const getDispatchedState = ({
     Match.orElse(() =>
       pushed(
         state,
-        { command: "PayInvoice", invoiceId: command.invoiceId, rejected: true, reaction: null, follow: null },
+        { command: "PayInvoice", invoiceId: command.invoiceId, rejected: true, reaction: null },
         state.invoices
       )
     )
@@ -110,17 +121,32 @@ const advancedFollow = (stack: typeof CallStackSchema.Type) =>
     Match.orElse(() => stack.follow)
   )
 
+const stamped = (was: boolean, is: boolean, time: number | null, now: number) =>
+  Match.value(!was && is).pipe(
+    Match.when(true, () => now),
+    Match.orElse(() => time)
+  )
+
 const advancedStack = (
   stack: typeof CallStackSchema.Type,
-  mailer: typeof MailerSchema.Type
+  mailer: typeof MailerSchema.Type,
+  now: number
 ): typeof CallStackSchema.Type =>
   Match.value(stack.reaction).pipe(
     Match.when(null, () => stack),
-    Match.orElse((reaction) => ({
-      ...stack,
-      reaction: advancedReceipt(reaction, mailer),
-      follow: advancedFollow(stack)
-    }))
+    Match.orElse((reaction) => {
+      const receipt = advancedReceipt(reaction, mailer)
+      const follow = advancedFollow(stack)
+      return {
+        ...stack,
+        reaction: receipt,
+        follow,
+        receiptFrom: stamped(reaction.status !== "pending", receipt.status !== "pending", stack.receiptFrom, now),
+        receiptTo: stamped(reaction.status !== "running", receipt.status !== "running", stack.receiptTo, now),
+        followFrom: stamped(stack.follow === "running", follow === "running", stack.followFrom, now),
+        followTo: stamped(stack.follow === "done", follow === "done", stack.followTo, now)
+      }
+    })
   )
 
 const projected = (
@@ -141,7 +167,7 @@ const projected = (
   )
 
 export const getAdvancedState = ({ state }: typeof GetAdvancedStateInputSchema.Type): typeof DemoStateSchema.Type => {
-  const stacks = state.stacks.map((stack) => advancedStack(stack, state.mailer))
+  const stacks = state.stacks.map((stack) => advancedStack(stack, state.mailer, state.tick + 1))
   const moved = stacks.some(
     (stack, index) => stack.reaction !== state.stacks[index]?.reaction || stack.follow !== state.stacks[index]?.follow
   )
@@ -152,7 +178,14 @@ export const getAdvancedState = ({ state }: typeof GetAdvancedStateInputSchema.T
   const touched = invoices.find((invoice, index) => invoice !== state.invoices[index])
   return Match.value(moved).pipe(
     Match.when(false, () => state),
-    Match.orElse(() => ({ ...state, stacks, invoices, touched: touched?.id ?? null, rev: state.rev + 1 }))
+    Match.orElse(() => ({
+      ...state,
+      stacks,
+      invoices,
+      touched: touched?.id ?? null,
+      rev: state.rev + 1,
+      tick: state.tick + 1
+    }))
   )
 }
 
@@ -192,7 +225,7 @@ export const getTickedState = ({
     full: next.invoices.length >= invoiceDemoInvoiceLimit
   }).pipe(
     Match.when({ scripted: false }, () => next),
-    Match.when({ full: true }, () => ({ ...invoiceDemoState, rev: state.rev + 1 })),
+    Match.when({ full: true }, () => ({ ...invoiceDemoState, rev: state.rev + 1, tick: next.tick })),
     Match.orElse(() => ({
       ...getDispatchedState({ state: next, command: getScriptedCommand({ state: next, step: step / 2 }) }),
       mailer: scriptedMailer(step / 2)

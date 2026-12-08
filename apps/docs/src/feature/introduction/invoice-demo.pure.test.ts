@@ -10,7 +10,8 @@ const invoiceDemoState = {
   seq: 1,
   mailer: "delivers" as const,
   touched: null,
-  rev: 0
+  rev: 0,
+  tick: 0
 }
 
 const pay = (invoiceId: string) => ({ tag: "PayInvoice" as const, invoiceId })
@@ -35,7 +36,12 @@ describe("getDispatchedState", () => {
       invoiceId: "inv_3",
       rejected: false,
       reaction: null,
-      follow: null
+      follow: null,
+      at: 0,
+      receiptFrom: null,
+      receiptTo: null,
+      followFrom: null,
+      followTo: null
     })
   })
 
@@ -95,6 +101,15 @@ describe("getAdvancedState", () => {
         ["paid", "sent"],
         ["closed", "sent"]
       ]
+    )
+    assert.deepStrictEqual(
+      [
+        states.at(-1)?.stacks[0]?.receiptFrom,
+        states.at(-1)?.stacks[0]?.receiptTo,
+        states.at(-1)?.stacks[0]?.followFrom,
+        states.at(-1)?.stacks[0]?.followTo
+      ],
+      [1, 2, 4, 5]
     )
   })
 

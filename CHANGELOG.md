@@ -4,6 +4,8 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat: the introduction demo lists each request as flat rows on a time track: the command and its events as dots, each reaction as a queued bar and a run bar.
+
 - feat!: a projection is a Layer for its event. `InvoicePaidEvent.toLayer((event, sql) => …)` projects one event, and
   `Projection.make([events], { Tag: (event, sql) => … })` now returns one Layer for several. `Will.layer` requires a
   projection for every event its commands and reactions can write, so a missing one is a type error.

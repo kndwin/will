@@ -21,7 +21,8 @@ export const invoiceDemoState: typeof DemoStateSchema.Type = {
   seq: 1,
   mailer: "delivers",
   touched: null,
-  rev: 0
+  rev: 0,
+  tick: 0
 }
 
 export const invoiceDemoLogSize = 3
@@ -29,6 +30,8 @@ export const invoiceDemoLogSize = 3
 export const invoiceDemoInvoiceLimit = 6
 
 export const invoiceDemoAttempts = 4
+
+export const invoiceDemoSpan = 6
 
 export const invoiceDemoTick = "1300 millis"
 

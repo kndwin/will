@@ -27,7 +27,12 @@ export const CallStackSchema = Schema.Struct({
   invoiceId: Schema.String,
   rejected: Schema.Boolean,
   reaction: Schema.NullOr(ReactionSchema),
-  follow: Schema.NullOr(ReactionStatusSchema)
+  follow: Schema.NullOr(ReactionStatusSchema),
+  at: Schema.Number,
+  receiptFrom: Schema.NullOr(Schema.Number),
+  receiptTo: Schema.NullOr(Schema.Number),
+  followFrom: Schema.NullOr(Schema.Number),
+  followTo: Schema.NullOr(Schema.Number)
 })
 
 export const DemoStateSchema = Schema.Struct({
@@ -36,7 +41,8 @@ export const DemoStateSchema = Schema.Struct({
   seq: Schema.Number,
   mailer: MailerSchema,
   touched: Schema.NullOr(Schema.String),
-  rev: Schema.Number
+  rev: Schema.Number,
+  tick: Schema.Number
 })
 
 export const DemoCommandSchema = Schema.Struct({ tag: CommandTagSchema, invoiceId: Schema.String })

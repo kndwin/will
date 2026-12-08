@@ -91,60 +91,43 @@ import {
 } from "./invoice.event.ts"
 
 // the handler is a Layer for the event: Will.layer won't build without it
-// it projects the event to tables, in the transaction that appends it
-export const InvoiceIssuedEventHandler = InvoiceIssuedEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql\`
-      INSERT INTO invoices (id, customer, total, status, receipt)
-      VALUES (\${payload.invoiceId}, \${payload.customer}, \${payload.total}, 'open', 'none')
-    \`
-  })
+// it takes the SqlClient when the layer is built,
+// and its statement runs in the transaction that appends the event
+export const InvoiceIssuedEventHandler = InvoiceIssuedEvent.toLayer(
+  Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`
+    INSERT INTO invoices (id, customer, total, status, receipt)
+    VALUES (\${payload.invoiceId}, \${payload.customer}, \${payload.total}, 'open', 'none')
+  \`)
 )
 
-export const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql\`
-      UPDATE invoices SET status = 'paid' WHERE id = \${payload.invoiceId}
-    \`
-  })
+export const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(
+  Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`
+    UPDATE invoices SET status = 'paid' WHERE id = \${payload.invoiceId}
+  \`)
 )
 
-export const ReceiptSentEventHandler = ReceiptSentEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql\`
-      UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
-    \`
-  })
+export const ReceiptSentEventHandler = ReceiptSentEvent.toLayer(
+  Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`
+    UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
+  \`)
 )
 
-export const ReceiptFailedEventHandler = ReceiptFailedEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql\`
-      UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
-    \`
-  })
+export const ReceiptFailedEventHandler = ReceiptFailedEvent.toLayer(
+  Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`
+    UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
+  \`)
 )
 
-export const InvoiceClosedEventHandler = InvoiceClosedEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql\`
-      UPDATE invoices SET status = 'closed' WHERE id = \${payload.invoiceId}
-    \`
-  })
+export const InvoiceClosedEventHandler = InvoiceClosedEvent.toLayer(
+  Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`
+    UPDATE invoices SET status = 'closed' WHERE id = \${payload.invoiceId}
+  \`)
 )
 
-export const InvoiceFlaggedEventHandler = InvoiceFlaggedEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql\`
-      UPDATE invoices SET status = 'flagged' WHERE id = \${payload.invoiceId}
-    \`
-  })
+export const InvoiceFlaggedEventHandler = InvoiceFlaggedEvent.toLayer(
+  Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`
+    UPDATE invoices SET status = 'flagged' WHERE id = \${payload.invoiceId}
+  \`)
 )`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"

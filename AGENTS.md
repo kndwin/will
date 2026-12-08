@@ -46,9 +46,10 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent. The
-  projection is the event's handler, in `x.event-handler.ts`: `XEvent.toLayer((event) => …)`, which takes the
-  `SqlClient` from context and is never passed it. `Will.layer` requires one for every event its commands and
-  reactions can write. There is no `Projection` module and no `x.projection.ts`.
+  projection is the event's handler, in `x.event-handler.ts`: `XEvent.toLayer(…)`. The handler is never passed the
+  `SqlClient`: it takes it when its layer is built (`Effect.map(SqlClient.SqlClient, (sql) => (event) => …)`) or from
+  context, and either way its statement runs in Will's transaction. `Will.layer` requires one for every event its
+  commands and reactions can write. There is no `Projection` module and no `x.projection.ts`.
 - Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.
 - After changing a `.sql` file or `reylo/schema.sql` in `server-reylo`, run
   `pnpm --filter @will/example-base-server-reylo generate` (after a schema change, `reylo migrate new <name>` first).

@@ -27,7 +27,7 @@ export const projectionsPage: typeof PageSchema.Type = {
         { _tag: "Code", title: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
         {
           _tag: "Text",
-          text: "The handler gets the event and returns an Effect. Like a command handler it takes the SqlClient from context, so it can be raw effect/sql, an effect-qb plan or a reylo query, and whichever it is runs in Will's transaction. An event has one handler. If it has to change two tables, that one handler writes both, and an event that changes none still says so, with a handler that does nothing."
+          text: "The handler gets the event and returns an Effect. It is never passed the SqlClient: with effect/sql it takes the client once, when its layer is built, and the statement still joins the command's transaction. So it can be raw effect/sql, an effect-qb plan or a reylo query, and whichever it is runs in Will's transaction. An event has one handler. If it has to change two tables, that one handler writes both, and an event that changes none still says so, with a handler that does nothing."
         }
       ]
     },

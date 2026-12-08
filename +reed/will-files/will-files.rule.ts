@@ -68,11 +68,8 @@ export const WillFilesRule = Rule.make({
           import { SqlClient } from "effect/unstable/sql"
           import { NoteAddedEvent } from "./note.event.ts"
 
-          export const NoteAddedEventHandler = NoteAddedEvent.toLayer(({ payload }) =>
-            Effect.gen(function* () {
-              const sql = yield* SqlClient.SqlClient
-              yield* sql\`INSERT INTO notes (id) VALUES (\${payload.id})\`
-            })
+          export const NoteAddedEventHandler = NoteAddedEvent.toLayer(
+            Effect.map(SqlClient.SqlClient, (sql) => ({ payload }) => sql\`INSERT INTO notes (id) VALUES (\${payload.id})\`)
           )
         `
       })

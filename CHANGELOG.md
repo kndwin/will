@@ -10,8 +10,9 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 - feat!: an event is declared like a command and a reaction: `class InvoicePaidEvent extends
   Event.Service<InvoicePaidEvent>()("InvoicePaid", { payload, key })`. Its projection is its handler, a Layer in
   `x.event-handler.ts`: `InvoicePaidEvent.toLayer((event) => …)`. The handler is not passed `sql`: it takes the
-  `SqlClient` from context, as a command handler does. `Will.layer` requires one for every event its commands and
-  reactions can write, so a missing one is a type error. `Projection` and the `x.projection.ts` file kind are gone.
+  `SqlClient` when its layer is built, or from context, and runs in the command's transaction either way.
+  `Will.layer` requires one for every event its commands and reactions can write, so a missing one is a type error.
+  `Projection` and the `x.projection.ts` file kind are gone.
 - feat!: `Module` is gone. `Will.layer({ commands, reactions })` takes the classes directly, and `Will.makeGraph` takes
   the same lists. The `x.module.ts` file kind is removed.
 - feat: `getEventStack` reads the call stack that follows from one event. The docs show the stacks of each command and

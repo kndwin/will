@@ -51,11 +51,13 @@ export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("Pay
 }) {}
 
 // its handler projects it to tables: the only thing an event does, given as a Layer for the event
-export const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(({ payload }) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient
-    yield* sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
-  })
+export const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(
+  Effect.map(
+    SqlClient.SqlClient,
+    (sql) =>
+      ({ payload }) =>
+        sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
+  )
 )
 
 // a reaction: after an event, side effects, then new events

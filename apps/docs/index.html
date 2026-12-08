@@ -65,6 +65,12 @@
       .will-demo-strip > * + * {
         border-left: 1px solid var(--gray-5);
       }
+      .will-demo-stacks {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
       .will-demo-points {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -73,6 +79,12 @@
       @media (max-width: 860px) {
         .will-demo-top,
         .will-demo-strip,
+        .will-demo-stacks {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 24px;
+          align-items: start;
+        }
         .will-demo-points {
           grid-template-columns: minmax(0, 1fr);
         }

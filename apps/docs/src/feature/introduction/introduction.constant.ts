@@ -1,18 +1,12 @@
 import type { BlockSchema, PageSchema } from "../../platform/content/content.schema.ts"
 import {
-  callStackCode,
   commandCode,
+  commandStacks,
   eventCode,
+  eventStacks,
   projectionCode,
   reactionCode
 } from "../../platform/example/example.constant.ts"
-
-export const introductionStack: typeof BlockSchema.Type = {
-  _tag: "Code",
-  title: "the call stack this module declares",
-  code: callStackCode,
-  language: "plain"
-}
 
 export const introductionCode: typeof BlockSchema.Type = {
   _tag: "Files",
@@ -27,7 +21,7 @@ export const introductionCode: typeof BlockSchema.Type = {
 export const introductionPage: typeof PageSchema.Type = {
   title: "will",
   summary: "Commands, events and reactions for Effect: event sourcing that stays strongly consistent.",
-  sections: [{ heading: "How it fits", blocks: [introductionStack, introductionCode] }]
+  sections: [{ heading: "How it fits", blocks: [commandStacks, eventStacks, introductionCode] }]
 }
 
 export const introductionPoints = [

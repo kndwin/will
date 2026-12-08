@@ -1,5 +1,5 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
-import { commandCode } from "../../platform/example/example.constant.ts"
+import { commandCode, commandStacks } from "../../platform/example/example.constant.ts"
 
 const record = `{
   "id": "cmd_01J9…",
@@ -21,7 +21,12 @@ export const commandsPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "In most event logs anything can write an event. Will puts one rule in front of it: an event is written because a command ran. A Command.Service class declares the request, with its payload, the events it may write and the errors it may fail with. Its handler is a Layer for that class, and it decides."
         },
-        { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" }
+        { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" },
+        {
+          _tag: "Text",
+          text: "Each command is the root of a call stack: the events it may write, the reactions to those, and what they return in turn."
+        },
+        commandStacks
       ]
     },
     {

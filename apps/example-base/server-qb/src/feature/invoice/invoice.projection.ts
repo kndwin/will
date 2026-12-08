@@ -9,7 +9,7 @@ import { Query } from "effect-qb"
 import * as Sqlite from "effect-qb/sqlite"
 import { InvoiceTable } from "./invoice.table.ts"
 
-export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], () => ({
+export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], {
   InvoiceIssued: ({ payload }) =>
     Sqlite.Executor.make().execute(
       Query.insert(InvoiceTable, {
@@ -24,9 +24,9 @@ export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePai
     Sqlite.Executor.make().execute(
       Query.update(InvoiceTable, { status: "paid" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
     )
-}))
+})
 
-export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFailedEvent], () => ({
+export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFailedEvent], {
   ReceiptSent: ({ payload }) =>
     Sqlite.Executor.make().execute(
       Query.update(InvoiceTable, { receipt: "sent" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
@@ -35,4 +35,4 @@ export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFaile
     Sqlite.Executor.make().execute(
       Query.update(InvoiceTable, { receipt: "failed" }).pipe(Query.where(Query.eq(InvoiceTable.id, payload.invoiceId)))
     )
-}))
+})

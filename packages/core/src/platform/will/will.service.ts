@@ -5,7 +5,6 @@ import type * as Command from "../../feature/command/command.make.ts"
 import type * as Event from "../event/event.make.ts"
 import * as Reaction from "../../feature/reaction/reaction.make.ts"
 import { getGraphIssues } from "../../feature/call-stack/call-stack.pure.ts"
-import * as Module from "../module/module.make.ts"
 import {
   AppendedEventSchema,
   WrittenEventSchema,
@@ -56,13 +55,38 @@ export class Will extends Context.Service<
     }>
   }
 >()("@will/core/Will") {
-  static readonly layer = <const Modules extends ReadonlyArray<Module.Module<any>>>(
-    modules: Modules
-  ): Layer.Layer<
+  static readonly makeGraph = (parts: {
+    readonly commands: ReadonlyArray<Command.Any>
+    readonly reactions?: ReadonlyArray<Reaction.Any> | undefined
+  }) => ({
+    commands: parts.commands.map((command) => ({
+      tag: command.tag,
+      events: command.events.map((event) => event.tag)
+    })),
+    reactions: (parts.reactions ?? []).map((reaction) => ({
+      tag: reaction.tag,
+      on: reaction.on.tag,
+      events: reaction.events.map((event) => event.tag)
+    }))
+  })
+
+  static readonly layer = <
+    const Commands extends ReadonlyArray<Command.Any>,
+    const Reactions extends ReadonlyArray<Reaction.Any> = readonly []
+  >(parts: {
+    readonly commands: Commands
+    readonly reactions?: Reactions
+  }): Layer.Layer<
     Will,
     never,
     | SqlClient.SqlClient
-    | Exclude<Module.Services<Modules[number]>, WorkflowEngine.WorkflowInstance | WorkflowEngine.WorkflowEngine>
+    | Exclude<
+        | Command.Identifier<Commands[number]>
+        | Command.Identifier<Reactions[number]>
+        | Event.ProjectedOf<Commands[number]["events"][number]>
+        | Event.ProjectedOf<Reactions[number]["events"][number]>,
+        WorkflowEngine.WorkflowInstance | WorkflowEngine.WorkflowEngine
+      >
   > =>
     Layer.effect(Will)(
       Effect.gen(function* () {
@@ -72,23 +96,26 @@ export class Will extends Context.Service<
         const fibers = yield* FiberSet.make()
         const state = { count: 0 }
 
+        const declared: {
+          readonly commands: ReadonlyArray<Command.Any>
+          readonly reactions?: ReadonlyArray<Reaction.Any> | undefined
+        } = parts
         const commands = new Map(
-          modules.flatMap((module) =>
-            module.commands.map(
-              (command) =>
-                [command.tag, { command, handle: Context.getUnsafe(context, command as any) }] as [string, BoundCommand]
-            )
+          declared.commands.map(
+            (command) =>
+              [command.tag, { command, handle: Context.getUnsafe(context, command as any) }] as [string, BoundCommand]
           )
         )
-        const reactions: ReadonlyArray<BoundReaction> = modules.flatMap((module) =>
-          module.reactions.map((reaction) => ({
-            reaction,
-            handle: Context.getUnsafe(context, reaction as any),
-            durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
-          }))
-        )
-        const projections = modules.flatMap((module) =>
-          module.projections.map((projection) => ({ projection, handlers: projection.handlers(sql) }))
+        const reactions: ReadonlyArray<BoundReaction> = (declared.reactions ?? []).map((reaction) => ({
+          reaction,
+          handle: Context.getUnsafe(context, reaction as any),
+          durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
+        }))
+        const projections = new Map<string, Event.Project<unknown>>(
+          [
+            ...declared.commands.flatMap((command) => command.events),
+            ...reactions.flatMap((item) => item.reaction.events)
+          ].map((event) => [event.tag, Context.getUnsafe(context, event.projection)])
         )
 
         const nextId = (prefix: string) =>
@@ -125,11 +152,9 @@ export class Will extends Context.Service<
               VALUES (${id}, ${written._tag}, ${event.key(written.payload)}, ${JSON.stringify(encoded)},
                 ${commandId}, ${reactionId}, ${createdAt})`
             const projected = { id, commandId, payload: written.payload }
-            for (const { projection, handlers } of projections) {
-              const handler = handlers[written._tag]
-              if (handler !== undefined && projection.events.some((item) => item.tag === written._tag)) {
-                yield* Effect.provideService(handler(projected), SqlClient.SqlClient, sql)
-              }
+            const project = projections.get(written._tag)
+            if (project !== undefined) {
+              yield* Effect.provideService(project(projected, sql), SqlClient.SqlClient, sql)
             }
             return {
               id,
@@ -235,15 +260,7 @@ export class Will extends Context.Service<
             } satisfies typeof AppendedEventSchema.Type
           }).pipe(Effect.orDie)
 
-        const graphs = modules.map((module) => Module.makeGraph(module))
-        const issues = getGraphIssues({
-          graph: {
-            name: graphs.map((graph) => graph.name).join(", "),
-            commands: graphs.flatMap((graph) => graph.commands),
-            reactions: graphs.flatMap((graph) => graph.reactions),
-            projected: graphs.flatMap((graph) => graph.projected)
-          }
-        })
+        const issues = getGraphIssues({ graph: Will.makeGraph(declared) })
         if (issues.length > 0) {
           return yield* Effect.die(new Error(issues.map((issue) => issue.message).join("\n")))
         }

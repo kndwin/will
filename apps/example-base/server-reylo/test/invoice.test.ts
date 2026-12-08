@@ -1,12 +1,11 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
 import { getDeclaredStacks, getGraphIssues, getStackText } from "@will/core/call-stack"
-import * as Module from "@will/core/module"
 import { Will } from "@will/core/will"
 import { Effect, Layer, Random } from "effect"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
+import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { InvoicesQuery } from "../src/feature/invoice/invoice.query.ts"
-import { InvoiceModule } from "../src/feature/invoice/invoice.module.ts"
 import * as Server from "../src/platform/server/server.make.ts"
 import { execFileSync } from "node:child_process"
 import { mkdtempSync } from "node:fs"
@@ -29,7 +28,10 @@ const TestLayer = Server.makeWill().pipe(
 describe("the invoice module on reylo", () => {
   it("declares a call stack with nothing dangling", () => {
     // Arrange
-    const graph = Module.makeGraph(InvoiceModule)
+    const graph = Will.makeGraph({
+      commands: [IssueInvoiceCommand, PayInvoiceCommand],
+      reactions: [SendReceiptReaction]
+    })
     // Act
     const issues = getGraphIssues({ graph })
     const pay = getStackText({ lines: getDeclaredStacks({ graph })[1]! })

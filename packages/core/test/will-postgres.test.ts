@@ -8,7 +8,6 @@ import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-postgres/will.migration.ts"
-import * as Module from "../src/platform/module/module.make.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
 const url = process.env["WILL_PG_URL"]
@@ -37,21 +36,15 @@ const AddNoteCommandHandler = Layer.succeed(AddNoteCommand, ({ payload }) =>
   Effect.succeed([NoteAddedEvent.make(payload)])
 )
 
-const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], (sql) => ({
-  NoteAdded: ({ payload }) =>
+const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], {
+  NoteAdded: ({ payload }, sql) =>
     sql`INSERT INTO will_test_notes (id, text, indexed) VALUES (${payload.noteId}, ${payload.text}, 'no')`,
-  NoteIndexed: ({ payload }) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
-}))
+  NoteIndexed: ({ payload }, sql) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
+})
 
 const IndexNoteReactionHandler = IndexNoteReaction.toLayer(({ cause }) =>
   Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })])
 ).pipe(IndexNoteReaction.durable({ retry: Schedule.recurs(1) }))
-
-const NoteModule = Module.make("note", {
-  commands: [AddNoteCommand],
-  projections: [NoteProjection],
-  reactions: [IndexNoteReaction]
-})
 
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -62,8 +55,8 @@ const Tables = Layer.effectDiscard(
   })
 )
 
-const TestLayer = Will.layer([NoteModule]).pipe(
-  Layer.provide([AddNoteCommandHandler, IndexNoteReactionHandler]),
+const TestLayer = Will.layer({ commands: [AddNoteCommand], reactions: [IndexNoteReaction] }).pipe(
+  Layer.provide([AddNoteCommandHandler, IndexNoteReactionHandler, NoteProjection]),
   Layer.provideMerge(Tables),
   Layer.provideMerge(PgClient.layer({ url: Redacted.make(url ?? "") })),
   Layer.provide(WorkflowEngine.layerMemory)

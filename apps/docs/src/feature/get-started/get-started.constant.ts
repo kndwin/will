@@ -1,11 +1,11 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
 import {
   addTableCode,
-  callStackCode,
+  commandStacks,
   commandCode,
   commandHandlerCode,
   eventCode,
-  moduleCode,
+  eventStacks,
   projectionCode,
   reactionCode,
   reactionHandlerCode,
@@ -71,14 +71,14 @@ export const getStartedPage: typeof PageSchema.Type = {
       ]
     },
     {
-      heading: "5. Put the module together",
+      heading: "5. Read the call stack",
       blocks: [
-        { _tag: "Code", title: "invoice.module.ts", code: moduleCode, language: "ts" },
         {
           _tag: "Text",
-          text: "The module now declares a whole call stack, and every event recorded under it carries the id of the PayInvoice call that began it."
+          text: "Those declarations are a whole call stack, and every event recorded under it carries the id of the PayInvoice call that began it. A stack can be read from a command down, or from any event down."
         },
-        { _tag: "Code", title: "what PayInvoice causes", code: callStackCode, language: "plain" }
+        commandStacks,
+        eventStacks
       ]
     },
     {
@@ -86,7 +86,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Will.layer takes the modules and gives back the Will service. dispatch runs a command in one transaction, then forks the reactions its events set off. The layer fails to build if a module's graph has an event nothing projects or a reaction that loops."
+          text: "Will.layer takes the commands and reactions and gives back the Will service. It needs a handler for each, and a projection for every event they can write: one left out is a type error. dispatch runs a command in one transaction, then forks the reactions its events set off. The layer fails to build if a reaction leads back to itself."
         },
         {
           _tag: "Text",

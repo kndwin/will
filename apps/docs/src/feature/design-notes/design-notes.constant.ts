@@ -73,7 +73,7 @@ export const designNotesPage: typeof PageSchema.Type = {
           _tag: "Table",
           columns: ["Piece", "State"],
           rows: [
-            ["@will/core: Command, Projection, Reaction, Module, Will", "Built, in packages/core. Not published yet."],
+            ["@will/core: Event, Command, Projection, Reaction, Will", "Built, in packages/core. Not published yet."],
             [
               "Recording command ids and causes on events",
               "Built: every event row carries its command and, if it has one, its reaction."

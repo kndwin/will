@@ -1,5 +1,5 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
-import { eventCode } from "../../platform/example/example.constant.ts"
+import { eventCode, eventStacks } from "../../platform/example/example.constant.ts"
 
 const envelope = `{
   "id": "evt_01J9…",
@@ -25,7 +25,12 @@ export const eventsPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "Event.make declares one event: a tag, a payload Schema and a key, the id of the thing the event is about. Each event is its own value, so a command and a reaction name exactly the events they may write, and a handler writes one with its make."
         },
-        { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" }
+        { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" },
+        {
+          _tag: "Text",
+          text: "An event has a call stack of its own: the reactions it sets off, and the events those return."
+        },
+        eventStacks
       ]
     },
     {

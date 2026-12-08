@@ -1,27 +1,22 @@
 import { Match } from "effect"
 import type {
   GetDeclaredStacksInputSchema,
+  GetEventStackInputSchema,
   GetGraphIssuesInputSchema,
   GetRecordedStackInputSchema,
   GetStackTextInputSchema,
   GraphIssueSchema,
-  ModuleGraphSchema,
+  GraphSchema,
   StackLineSchema
 } from "./call-stack.schema.ts"
 
-const getProjectedNote = (graph: typeof ModuleGraphSchema.Type, tag: string) =>
-  Match.value(graph.projected.includes(tag)).pipe(
-    Match.when(true, () => "projected"),
-    Match.orElse(() => "")
-  )
-
 const getEventLines = (
-  graph: typeof ModuleGraphSchema.Type,
+  graph: typeof GraphSchema.Type,
   tag: string,
   depth: number,
   seen: ReadonlyArray<string>
 ): ReadonlyArray<typeof StackLineSchema.Type> => [
-  { depth, kind: "event", tag, note: getProjectedNote(graph, tag) },
+  { depth, kind: "event", tag, note: "" },
   ...graph.reactions
     .filter((reaction) => reaction.on === tag)
     .flatMap((reaction): ReadonlyArray<typeof StackLineSchema.Type> => {
@@ -47,23 +42,12 @@ export const getDeclaredStacks = ({ graph }: typeof GetDeclaredStacksInputSchema
     ...command.events.flatMap((event) => getEventLines(graph, event, 1, []))
   ])
 
+export const getEventStack = ({ graph, tag }: typeof GetEventStackInputSchema.Type) => getEventLines(graph, tag, 0, [])
+
 export const getGraphIssues = ({
   graph
-}: typeof GetGraphIssuesInputSchema.Type): ReadonlyArray<typeof GraphIssueSchema.Type> => {
-  const written = [
-    ...new Set([
-      ...graph.commands.flatMap((command) => command.events),
-      ...graph.reactions.flatMap((reaction) => reaction.events)
-    ])
-  ]
-  const idle = written
-    .filter((tag) => !graph.projected.includes(tag) && !graph.reactions.some((reaction) => reaction.on === tag))
-    .map((tag) => ({
-      kind: "event-without-effect" as const,
-      tag,
-      message: `${tag} has no projection and no reaction, so writing it changes nothing.`
-    }))
-  const loops = [
+}: typeof GetGraphIssuesInputSchema.Type): ReadonlyArray<typeof GraphIssueSchema.Type> =>
+  [
     ...new Set(
       getDeclaredStacks({ graph })
         .flat()
@@ -75,8 +59,6 @@ export const getGraphIssues = ({
     tag,
     message: `${tag} leads back to the event that triggers it.`
   }))
-  return [...idle, ...loops]
-}
 
 export const getRecordedStack = ({
   command,

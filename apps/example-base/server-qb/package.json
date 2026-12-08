@@ -5,8 +5,7 @@
   "description": "The invoices example's server on effect-qb: one table definition that its command handlers, projections and queries all build on, run through effect/sql.",
   "type": "module",
   "exports": {
-    "./server": "./src/platform/server/server.make.ts",
-    "./invoice-module": "./src/feature/invoice/invoice.module.ts"
+    "./server": "./src/platform/server/server.make.ts"
   },
   "scripts": {
     "dev": "bun src/main.ts",

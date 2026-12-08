@@ -12,7 +12,7 @@ export const glossaryPage: typeof PageSchema.Type = {
           entries: [
             {
               name: "Module",
-              text: "A named set of events, commands, projections and reactions. It takes the place of a repository and a service."
+              text: "One feature's events, commands, projections and reactions, kept in one folder. It takes the place of a repository and a service."
             },
             {
               name: "Command",

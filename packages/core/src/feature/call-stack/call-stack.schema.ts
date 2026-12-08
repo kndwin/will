@@ -8,11 +8,9 @@ export const GraphReactionSchema = Schema.Struct({
   events: Schema.Array(Schema.String)
 })
 
-export const ModuleGraphSchema = Schema.Struct({
-  name: Schema.String,
+export const GraphSchema = Schema.Struct({
   commands: Schema.Array(GraphCommandSchema),
-  reactions: Schema.Array(GraphReactionSchema),
-  projected: Schema.Array(Schema.String)
+  reactions: Schema.Array(GraphReactionSchema)
 })
 
 export const StackLineSchema = Schema.Struct({
@@ -23,14 +21,16 @@ export const StackLineSchema = Schema.Struct({
 })
 
 export const GraphIssueSchema = Schema.Struct({
-  kind: Schema.Literals(["event-without-effect", "reaction-loop"]),
+  kind: Schema.Literals(["reaction-loop"]),
   tag: Schema.String,
   message: Schema.String
 })
 
-export const GetDeclaredStacksInputSchema = Schema.Struct({ graph: ModuleGraphSchema })
+export const GetDeclaredStacksInputSchema = Schema.Struct({ graph: GraphSchema })
 
-export const GetGraphIssuesInputSchema = Schema.Struct({ graph: ModuleGraphSchema })
+export const GetEventStackInputSchema = Schema.Struct({ graph: GraphSchema, tag: Schema.String })
+
+export const GetGraphIssuesInputSchema = Schema.Struct({ graph: GraphSchema })
 
 export const LogCommandSchema = Schema.Struct({ id: Schema.String, tag: Schema.String })
 

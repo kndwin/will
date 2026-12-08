@@ -1,5 +1,5 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
-import { callStackCode } from "../../platform/example/example.constant.ts"
+import { commandStacks, eventStacks, stacksCode } from "../../platform/example/example.constant.ts"
 
 const bigger = `CancelSubscription               command
 ├─ SubscriptionCancelled         event     → subscriptions
@@ -21,8 +21,23 @@ export const callStacksPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "Read a module's declarations in order and they form a call stack: a command, the events it may write, the reactions to each event, and the events those return. Nothing runs outside it, because nothing else is allowed to write."
         },
-        { _tag: "Code", title: "PayInvoice", code: callStackCode, language: "plain" },
+        commandStacks,
         { _tag: "Code", title: "a larger one", code: bigger, language: "plain" }
+      ]
+    },
+    {
+      heading: "From a command, or from an event",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "A stack starts wherever you ask. From a command it is everything one request can cause. From an event it is what follows once that fact is written, which is the question to ask when changing a reaction: what else does this set off?"
+        },
+        eventStacks,
+        {
+          _tag: "Text",
+          text: "Both come from the same declarations. Will.makeGraph turns the commands and reactions into a graph, getDeclaredStacks walks it from each command, and getEventStack walks it from one event."
+        },
+        { _tag: "Code", title: "reading the stacks", code: stacksCode, language: "ts" }
       ]
     },
     {
@@ -66,10 +81,7 @@ export const callStacksPage: typeof PageSchema.Type = {
           columns: ["Check", "What it catches"],
           rows: [
             ["Every event has a writer", "An event no command or reaction can return is dead."],
-            [
-              "Every event has a projection or a reaction",
-              "An event that changes nothing and triggers nothing was probably forgotten."
-            ],
+            ["Every event has a projection", "An event nobody projects: Will.layer needs one for each, by type."],
             ["A handler returns only declared events", "A command reaching into another module's facts."],
             ["Reactions don't loop", "A reaction whose events lead back to its own trigger."],
             ["Side effects sit in reactions", "An API call inside a command handler or a projection."]

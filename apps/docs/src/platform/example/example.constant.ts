@@ -1,3 +1,5 @@
+import type { BlockSchema } from "../content/content.schema.ts"
+
 export const eventCode = `import * as Event from "@will/core/event"
 import { Schema } from "effect"
 
@@ -86,39 +88,41 @@ import {
   ReceiptSentEvent
 } from "./invoice.event.ts"
 
+// a projection is a Layer for its event: Will.layer won't build without one
+export const ReceiptSentProjection = ReceiptSentEvent.toLayer(
+  ({ payload }, sql) => sql\`
+    UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
+  \`
+)
+
+export const ReceiptFailedProjection = ReceiptFailedEvent.toLayer(
+  ({ payload }, sql) => sql\`
+    UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
+  \`
+)
+
+// or several events at once: one Layer that provides a projection for each
 export const InvoiceProjection = Projection.make(
   [InvoiceIssuedEvent, InvoicePaidEvent, InvoiceClosedEvent, InvoiceFlaggedEvent],
-  (sql) => ({
-
-    InvoiceIssued: ({ payload }) => sql\`
+  {
+    InvoiceIssued: ({ payload }, sql) => sql\`
       INSERT INTO invoices (id, customer, total, status, receipt)
       VALUES (\${payload.invoiceId}, \${payload.customer}, \${payload.total}, 'open', 'none')
     \`,
 
-    InvoicePaid: ({ payload }) => sql\`
+    InvoicePaid: ({ payload }, sql) => sql\`
       UPDATE invoices SET status = 'paid' WHERE id = \${payload.invoiceId}
     \`,
 
-    InvoiceClosed: ({ payload }) => sql\`
+    InvoiceClosed: ({ payload }, sql) => sql\`
       UPDATE invoices SET status = 'closed' WHERE id = \${payload.invoiceId}
     \`,
 
-    InvoiceFlagged: ({ payload }) => sql\`
+    InvoiceFlagged: ({ payload }, sql) => sql\`
       UPDATE invoices SET status = 'flagged' WHERE id = \${payload.invoiceId}
     \`
-  })
-)
-
-export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFailedEvent], (sql) => ({
-
-  ReceiptSent: ({ payload }) => sql\`
-    UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
-  \`,
-
-  ReceiptFailed: ({ payload }) => sql\`
-    UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
-  \`
-}))`
+  }
+)`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
 import {
@@ -196,37 +200,38 @@ export const FlagInvoiceReactionHandler = FlagInvoiceReaction.toLayer(({ cause }
   Effect.succeed([InvoiceFlaggedEvent.make({ invoiceId: cause.payload.invoiceId })])
 )`
 
-export const moduleCode = `import * as Module from "@will/core/module"
-import { PayInvoiceCommand } from "./invoice.command.ts"
-import { InvoiceProjection, ReceiptProjection } from "./invoice.projection.ts"
-import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.ts"
-
-// declarations only: the handlers are provided as layers where it runs
-export const InvoiceModule = Module.make("invoice", {
-  commands: [PayInvoiceCommand],
-  projections: [InvoiceProjection, ReceiptProjection],
-  reactions: [SendReceiptReaction, CloseInvoiceReaction, FlagInvoiceReaction]
-})`
-
 export const runCode = `import { Will } from "@will/core/will"
 import { Effect, Layer } from "effect"
 import { PayInvoiceCommandHandler } from "./invoice.command-handler.ts"
 import { PayInvoiceCommand } from "./invoice.command.ts"
-import { InvoiceModule } from "./invoice.module.ts"
+import {
+  InvoiceProjection,
+  ReceiptFailedProjection,
+  ReceiptSentProjection
+} from "./invoice.projection.ts"
 import {
   CloseInvoiceReactionHandler,
   FlagInvoiceReactionHandler,
   SendReceiptReactionHandler
 } from "./invoice.reaction-handler.ts"
+import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.ts"
 
-// a handler left out is a type error here
-// still needs a SqlClient, and a WorkflowEngine for the durable reaction
-export const WillLive = Will.layer([InvoiceModule]).pipe(
+// declarations only: the commands and reactions Will runs
+export const WillLive = Will.layer({
+  commands: [PayInvoiceCommand],
+  reactions: [SendReceiptReaction, CloseInvoiceReaction, FlagInvoiceReaction]
+}).pipe(
+
+  // a handler, or the projection of an event they can write, left out is a type error here
+  // still needs a SqlClient, and a WorkflowEngine for the durable reaction
   Layer.provide([
     PayInvoiceCommandHandler,
     SendReceiptReactionHandler,
     CloseInvoiceReactionHandler,
-    FlagInvoiceReactionHandler
+    FlagInvoiceReactionHandler,
+    InvoiceProjection,
+    ReceiptSentProjection,
+    ReceiptFailedProjection
   ])
 )
 
@@ -246,6 +251,57 @@ export const callStackCode = `PayInvoice                          command
       └─ ReceiptFailed              event     → invoices
          └─ FlagInvoice             reaction
             └─ InvoiceFlagged       event     → invoices`
+
+export const issueStackCode = `IssueInvoice                        command
+└─ InvoiceIssued                    event     → invoices`
+
+export const paidStackCode = `InvoicePaid                         event     → invoices
+└─ SendReceipt                      reaction
+   ├─ ReceiptSent                   event     → invoices
+   │  └─ CloseInvoice               reaction
+   │     └─ InvoiceClosed           event     → invoices
+   └─ ReceiptFailed                 event     → invoices
+      └─ FlagInvoice                reaction
+         └─ InvoiceFlagged          event     → invoices`
+
+export const sentStackCode = `ReceiptSent                         event     → invoices
+└─ CloseInvoice                     reaction
+   └─ InvoiceClosed                 event     → invoices`
+
+export const failedStackCode = `ReceiptFailed                       event     → invoices
+└─ FlagInvoice                      reaction
+   └─ InvoiceFlagged                event     → invoices`
+
+export const commandStacks: typeof BlockSchema.Type = {
+  _tag: "Files",
+  files: [
+    { name: "PayInvoice", code: callStackCode, language: "plain" },
+    { name: "IssueInvoice", code: issueStackCode, language: "plain" }
+  ]
+}
+
+export const eventStacks: typeof BlockSchema.Type = {
+  _tag: "Files",
+  files: [
+    { name: "InvoicePaid", code: paidStackCode, language: "plain" },
+    { name: "ReceiptSent", code: sentStackCode, language: "plain" },
+    { name: "ReceiptFailed", code: failedStackCode, language: "plain" }
+  ]
+}
+
+export const stacksCode = `import { getDeclaredStacks, getEventStack, getStackText } from "@will/core/call-stack"
+import { Will } from "@will/core/will"
+
+const graph = Will.makeGraph({
+  commands: [IssueInvoiceCommand, PayInvoiceCommand],
+  reactions: [SendReceiptReaction, CloseInvoiceReaction, FlagInvoiceReaction]
+})
+
+// one stack per command, in the order they were listed
+const commands = getDeclaredStacks({ graph }).map((lines) => getStackText({ lines }))
+
+// or start from an event: what follows once it is written
+const failed = getStackText({ lines: getEventStack({ graph, tag: "ReceiptFailed" }) })`
 
 export const statusText =
   "Will is early. @will/core is in the repository and runs the two example apps, but it is not published yet and its API can still change. Events are Will's own: a tag, a payload and a key."

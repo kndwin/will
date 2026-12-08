@@ -50,10 +50,10 @@ export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("Pay
   error: InvoiceNotOpenError
 }) {}
 
-// a projection: the only thing an event does
-export const InvoiceProjection = Projection.make([InvoicePaidEvent], (sql) => ({
-  InvoicePaid: ({ payload }) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
-}))
+// a projection: the only thing an event does, given as a Layer for the event
+export const InvoicePaidProjection = InvoicePaidEvent.toLayer(
+  ({ payload }, sql) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
+)
 
 // a reaction: after an event, side effects, then new events
 export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()("SendReceipt", {
@@ -65,6 +65,11 @@ export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()
 // run once per event, and retried on a schedule
 export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(sendReceipt).pipe(
   SendReceiptReaction.durable({ retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 })) })
+)
+
+// Will runs the commands and reactions it is given: a handler or a projection left out is a type error
+export const WillLive = Will.layer({ commands: [PayInvoiceCommand], reactions: [SendReceiptReaction] }).pipe(
+  Layer.provide([PayInvoiceCommandHandler, SendReceiptReactionHandler, InvoicePaidProjection, ReceiptSentProjection])
 )
 ```
 
@@ -89,7 +94,6 @@ coding agent writes more correct code by writing the correct call stack. See
 | Command    | reads tables, decides, and returns events or fails                             |
 | Projection | writes an event into tables, in the transaction that appends it                |
 | Reaction   | runs after an event, does side effects, returns new events; optionally durable |
-| Module     | a named set of the four, in place of a repository and a service                |
 
 ## Apps
 

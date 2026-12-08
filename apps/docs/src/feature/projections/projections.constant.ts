@@ -22,9 +22,13 @@ export const projectionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Projection.make takes a list of events and one SQL statement for each. A projection has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
+          text: "A projection is a Layer for an event: InvoicePaidEvent.toLayer takes the statement that event runs, and Projection.make does the same for several events in one Layer. Will.layer requires one for every event its commands and reactions can write, so an event nobody projects is a type error. A projection has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
         },
-        { _tag: "Code", title: "invoice.projection.ts", code: projectionCode, language: "ts" }
+        { _tag: "Code", title: "invoice.projection.ts", code: projectionCode, language: "ts" },
+        {
+          _tag: "Text",
+          text: "The handler gets the event and the SqlClient, and returns an Effect; with effect-qb or reylo it ignores the client and runs its own plan. An event has one projection. If it has to change two tables, that one handler writes both, and an event that changes none still says so, with a handler that does nothing."
+        }
       ]
     },
     {

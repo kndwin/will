@@ -1,9 +1,9 @@
 import {
   commandHandlerCode,
-  moduleCode,
   projectionCode,
   reactionCode,
-  reactionHandlerCode
+  reactionHandlerCode,
+  runCode
 } from "../../platform/example/example.constant.ts"
 import type { CodeFileSchema } from "../../platform/ui/code-block.schema.ts"
 import type { DemoStateSchema } from "./invoice-demo.schema.ts"
@@ -37,5 +37,5 @@ export const invoiceDemoFiles: ReadonlyArray<typeof CodeFileSchema.Type> = [
   { name: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" },
   { name: "invoice.command-handler.ts", code: commandHandlerCode, language: "ts" },
   { name: "invoice.projection.ts", code: projectionCode, language: "ts" },
-  { name: "invoice.module.ts", code: moduleCode, language: "ts" }
+  { name: "main.ts", code: runCode, language: "ts" }
 ]

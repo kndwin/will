@@ -1,11 +1,9 @@
 import { assert, describe, it } from "@effect/vitest"
-import { getDeclaredStacks, getGraphIssues, getRecordedStack, getStackText } from "./call-stack.pure.ts"
+import { getDeclaredStacks, getEventStack, getGraphIssues, getRecordedStack, getStackText } from "./call-stack.pure.ts"
 
 const graph = {
-  name: "invoice",
   commands: [{ tag: "PayInvoice", events: ["InvoicePaid"] }],
-  reactions: [{ tag: "SendReceipt", on: "InvoicePaid", events: ["ReceiptSent"] }],
-  projected: ["InvoicePaid", "ReceiptSent"]
+  reactions: [{ tag: "SendReceipt", on: "InvoicePaid", events: ["ReceiptSent"] }]
 }
 
 describe("getDeclaredStacks", () => {
@@ -19,16 +17,34 @@ describe("getDeclaredStacks", () => {
       text,
       [
         "PayInvoice                       command",
-        "└─ InvoicePaid                   event     projected",
+        "└─ InvoicePaid                   event",
         "   └─ SendReceipt                reaction",
-        "      └─ ReceiptSent             event     projected"
+        "      └─ ReceiptSent             event"
+      ].join("\n")
+    )
+  })
+})
+
+describe("getEventStack", () => {
+  it("follows one event through the reactions it sets off", () => {
+    // Arrange
+    const input = { graph, tag: "InvoicePaid" }
+    // Act
+    const text = getStackText({ lines: getEventStack(input) })
+    // Assert
+    assert.strictEqual(
+      text,
+      [
+        "InvoicePaid                      event",
+        "└─ SendReceipt                   reaction",
+        "   └─ ReceiptSent                event"
       ].join("\n")
     )
   })
 })
 
 describe("getGraphIssues", () => {
-  it("finds nothing wrong with a module whose events all do something", () => {
+  it("finds nothing wrong when no reaction leads back to itself", () => {
     // Arrange
     const input = { graph }
     // Act
@@ -37,7 +53,7 @@ describe("getGraphIssues", () => {
     assert.deepStrictEqual(issues, [])
   })
 
-  it("flags an event nothing projects or reacts to, and a reaction that leads back to itself", () => {
+  it("flags a reaction that leads back to itself", () => {
     // Arrange
     const looping = {
       ...graph,
@@ -49,10 +65,7 @@ describe("getGraphIssues", () => {
     // Act
     const issues = getGraphIssues({ graph: looping }).map((issue) => [issue.kind, issue.tag])
     // Assert
-    assert.deepStrictEqual(issues, [
-      ["event-without-effect", "Ignored"],
-      ["reaction-loop", "SendReceipt"]
-    ])
+    assert.deepStrictEqual(issues, [["reaction-loop", "SendReceipt"]])
   })
 })
 

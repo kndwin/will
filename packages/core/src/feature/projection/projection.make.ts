@@ -1,38 +1,22 @@
-import type { Effect } from "effect"
-import type { SqlClient } from "effect/sql"
+import { Effect, Layer, type Scope } from "effect"
 import type * as Event from "../../platform/event/event.make.ts"
 
-export interface ProjectedEvent<Payload> {
-  readonly id: string
-  readonly commandId: string
-  readonly payload: Payload
+export type Handlers<Events extends Event.Any> = {
+  readonly [Tag in Events["tag"]]: Event.Project<Event.PayloadOf<Events, Tag>>
 }
 
-export interface Projection<Events extends Event.Any> {
-  readonly events: ReadonlyArray<Events>
-  readonly handlers: (
-    sql: SqlClient.SqlClient
-  ) => Record<
-    string,
-    ((event: ProjectedEvent<any>) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>) | undefined
-  >
-}
+const makeEventLayers = (events: ReadonlyArray<Event.Any>, handlers: Handlers<Event.Any>) =>
+  Layer.mergeAll(
+    Layer.empty,
+    ...events.map((event) => Layer.succeed(event.projection, handlers[event.tag]) as Layer.Layer<never>)
+  )
 
-export interface Any {
-  readonly events: ReadonlyArray<Event.Any>
-  readonly handlers: (
-    sql: SqlClient.SqlClient
-  ) => Record<
-    string,
-    ((event: ProjectedEvent<any>) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>) | undefined
-  >
-}
-
-export const make = <const Events extends ReadonlyArray<Event.Any>>(
+export const make = <const Events extends ReadonlyArray<Event.Any>, LE = never, LR = never>(
   events: Events,
-  handlers: (sql: SqlClient.SqlClient) => {
-    readonly [Tag in Events[number]["tag"]]: (
-      event: ProjectedEvent<Event.PayloadOf<Events[number], Tag>>
-    ) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>
+  build: Handlers<Events[number]> | Effect.Effect<Handlers<Events[number]>, LE, LR>
+): Layer.Layer<Event.ProjectedOf<Events[number]>, LE, Exclude<LR, Scope.Scope>> => {
+  if (Effect.isEffect(build)) {
+    return Layer.unwrap(Effect.map(build, (handlers) => makeEventLayers(events, handlers))) as any
   }
-): Projection<Events[number]> => ({ events, handlers: handlers as any })
+  return makeEventLayers(events, build) as any
+}

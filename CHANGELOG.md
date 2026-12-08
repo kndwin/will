@@ -4,6 +4,13 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat!: a projection is a Layer for its event. `InvoicePaidEvent.toLayer((event, sql) => …)` projects one event, and
+  `Projection.make([events], { Tag: (event, sql) => … })` now returns one Layer for several. `Will.layer` requires a
+  projection for every event its commands and reactions can write, so a missing one is a type error.
+- feat!: `Module` is gone. `Will.layer({ commands, reactions })` takes the classes directly, and `Will.makeGraph` takes
+  the same lists. The `x.module.ts` file kind is removed.
+- feat: `getEventStack` reads the call stack that follows from one event. The docs show the stacks of each command and
+  event on Commands, Events, Get started and Call stacks.
 - feat: the docs' introduction has a demo you can press: pay an invoice, pay it twice, or make the mailer bounce or go
   down, and watch the call stack and the table change. The docs' invoice example now chains reactions: a receipt is
   sent or fails, and each outcome sets off a further reaction.

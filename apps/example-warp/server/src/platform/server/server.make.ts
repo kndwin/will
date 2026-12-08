@@ -6,7 +6,9 @@ import {
   IssueInvoiceCommandHandler,
   PayInvoiceCommandHandler
 } from "@will/example-base-server-sql/invoice-command-handler"
-import { InvoiceModule } from "@will/example-base-server-sql/invoice-module"
+import { InvoiceProjection, ReceiptProjection } from "@will/example-base-server-sql/invoice-projection"
+import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
+import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
 import * as CommandsApi from "@will/example-base-shared/commands-api"
 import { CreateInvoicesMigration } from "@will/example-base-server-sql/invoice-migration"
@@ -37,8 +39,17 @@ export const make = (config: { readonly streamsUrl: string; readonly publicStrea
       WarpServer.make(AppApi, { streamsUrl: config.streamsUrl, publicStreamsUrl: config.publicStreamsUrl })
     ]),
     Layer.provide(
-      Will.layer([InvoiceModule]).pipe(
-        Layer.provide([IssueInvoiceCommandHandler, PayInvoiceCommandHandler, SendReceiptReactionHandler]),
+      Will.layer({
+        commands: [IssueInvoiceCommand, PayInvoiceCommand],
+        reactions: [SendReceiptReaction]
+      }).pipe(
+        Layer.provide([
+          IssueInvoiceCommandHandler,
+          PayInvoiceCommandHandler,
+          SendReceiptReactionHandler,
+          InvoiceProjection,
+          ReceiptProjection
+        ]),
         Layer.provide(WorkflowEngine.layerMemory)
       )
     ),

@@ -16,6 +16,21 @@ jobs:
   deploy:
     name: "deploy: docs to Cloudflare"
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: will
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: will_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U will"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      WILL_PG_URL: postgres://will@localhost:5432/will_test
     steps:
       - uses: actions/checkout@v4
 

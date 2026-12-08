@@ -10,12 +10,17 @@ import type {
   StackLineSchema
 } from "./call-stack.schema.ts"
 
-const getEventLines = (
-  graph: typeof GraphSchema.Type,
-  tag: string,
-  depth: number,
-  seen: ReadonlyArray<string>
-): ReadonlyArray<typeof StackLineSchema.Type> => [
+const getEventLines = ({
+  graph,
+  tag,
+  depth,
+  seen
+}: {
+  readonly graph: typeof GraphSchema.Type
+  readonly tag: string
+  readonly depth: number
+  readonly seen: ReadonlyArray<string>
+}): ReadonlyArray<typeof StackLineSchema.Type> => [
   { depth, kind: "event", tag, note: "" },
   ...graph.reactions
     .filter((reaction) => reaction.on === tag)
@@ -31,7 +36,9 @@ const getEventLines = (
       }
       return [
         line,
-        ...reaction.events.flatMap((event) => getEventLines(graph, event, depth + 2, [...seen, reaction.tag]))
+        ...reaction.events.flatMap((event) =>
+          getEventLines({ graph, tag: event, depth: depth + 2, seen: [...seen, reaction.tag] })
+        )
       ]
     })
 ]
@@ -39,10 +46,11 @@ const getEventLines = (
 export const getDeclaredStacks = ({ graph }: typeof GetDeclaredStacksInputSchema.Type) =>
   graph.commands.map((command): ReadonlyArray<typeof StackLineSchema.Type> => [
     { depth: 0, kind: "command", tag: command.tag, note: "" },
-    ...command.events.flatMap((event) => getEventLines(graph, event, 1, []))
+    ...command.events.flatMap((event) => getEventLines({ graph, tag: event, depth: 1, seen: [] }))
   ])
 
-export const getEventStack = ({ graph, tag }: typeof GetEventStackInputSchema.Type) => getEventLines(graph, tag, 0, [])
+export const getEventStack = ({ graph, tag }: typeof GetEventStackInputSchema.Type) =>
+  getEventLines({ graph, tag, depth: 0, seen: [] })
 
 export const getGraphIssues = ({
   graph

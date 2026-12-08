@@ -64,7 +64,8 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
 - Files are named by kind: `x.pure.ts`, `x.pure.map.ts`, `x.schema.ts`, `x.constant.ts`, `x.make.ts`, `x.build.ts`,
   `x.component.ts`, `x.update.ts`, `x.view.ts`, `x.command.ts`. A file of no declared kind fails `reed check`.
 - Pure files export functions only. Each takes one object parameter typed from a Schema in a `*.schema.ts`, and has a
-  colocated test (`x.pure.ts` → `x.pure.test.ts`).
+  colocated test (`x.pure.ts` → `x.pure.test.ts`). A private helper in one is written the same way: one object
+  parameter (its type may be inline) and a `get…`, `compose…`, `is…`, `has…`, `should…` or `mapXToY` name.
 - No comments, no ternaries (use `Match` from `effect`), braces on every `if` and `for`.
 - The file kind decides how its functions are named (`function-names`): `get…` in a `*.pure.ts`, `map…To…` in a
   `*.pure.map.ts`, `is…`/`has…` in a `*.pure.predicate.ts`.

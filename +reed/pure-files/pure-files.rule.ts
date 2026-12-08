@@ -11,6 +11,7 @@ import { NoTopLevelStatementsLint } from "./no-top-level-statements.rule-lint.ts
 import { NoComponentLint } from "./no-component.rule-lint.ts"
 import { OnlyFunctionsLint } from "./only-functions.rule-lint.ts"
 import { ObjectInputLint } from "./object-input.rule-lint.ts"
+import { HelperNamesLint } from "./helper-names.rule-lint.ts"
 import { SchemaInputLint } from "./schema-input.rule-lint.ts"
 import { ColocatedTestLint } from "./colocated-test.rule-lint.ts"
 
@@ -33,7 +34,7 @@ export const PureFilesRule = Rule.make({
       "Every file kind declared with `pure: true` is a data module and follows the same no-effects lints: here, `*.make.ts`, `*.schema.ts`, `*.constant.ts`, and any kind a local rule declares pure. A `*.make.ts` may return an Effect, a Stream or a Layer; it never runs one.",
       "A pure file exports functions and types only. Plain values go in a `*.constant.ts` (`constant-files`), and Schemas in a `*.schema.ts` (`schema-files`).",
       "Every pure file has a colocated test named after it: `x.pure.ts` → `x.pure.test.ts`, `x.pure.map.ts` → `x.pure.map.test.ts` (`test-files`). Naming is checked by `function-names`.",
-      "Allowed: exported `const` functions and types; private constants and helpers; imports of other data modules and `effect`.",
+      "Allowed: exported `const` functions and types; private constants and helpers; imports of other data modules and `effect`. A private helper is written like an export: one object parameter, and a name from the same list.",
       "Not allowed in a data module: ambient globals (`window`, `document`, `navigator`, `localStorage`, `sessionStorage`, `fetch`, `console`, `process`, `globalThis`; `no-ambient`); non-determinism (`Math.random()`, `Date.now()`, `new Date()`; `no-nondeterminism`); module state (a top-level `let` or `var`; `no-module-state`); statements that run on import (`no-top-level-statements`); a UI component definition such as `Html.component({ … })` (`no-component`).",
       "Effects run in a `*.build.ts`, in a service, in the Effects a `*.make.ts` returns, or in an app's `main.ts`."
     ],
@@ -41,9 +42,9 @@ export const PureFilesRule = Rule.make({
       {
         heading: "Inputs: one object, typed by a Schema",
         paragraphs: [
-          "Every exported function takes one object parameter (`object-input`), and its type comes from a Schema in a `*.schema.ts` or a package's schema export (`schema-input`): either `typeof XSchema.Type`, or a type alias the schema module exports.",
+          "Every function at the top of the file, exported or private, takes one object parameter (`object-input`). An exported function's input type comes from a Schema in a `*.schema.ts` or a package's schema export (`schema-input`): either `typeof XSchema.Type`, or a type alias the schema module exports.",
           "The Schema is the input's type; nothing is decoded per call. Code at a boundary can decode with it.",
-          "A generic function (`<A>({ values }: { readonly values: ReadonlyArray<A> })`) can't have a Schema input, so it only needs the single object parameter. Private helpers and callbacks inside the file are exempt."
+          "A generic function (`<A>({ values }: { readonly values: ReadonlyArray<A> })`) can't have a Schema input, so it only needs the single object parameter. A private helper's input may be typed inline, and it is named `get…`, `compose…`, `is…`, `has…`, `should…` or `mapXToY` (`helper-names`). Callbacks and functions nested inside another are exempt."
         ]
       }
     ],
@@ -77,6 +78,41 @@ export const PureFilesRule = Rule.make({
           export const getTotal = ({ values }: typeof GetSumInputSchema.Type) => values.length
         `,
         flags: ObjectInputLint
+      }),
+      RuleExample.make({
+        title: "a private helper, written like an export",
+        file: "packages/x/src/feature/total/total.pure.ts",
+        code: `
+          import type { GetTotalInputSchema } from "./total.schema.ts"
+
+          const getTaxed = ({ amount, rate }: { readonly amount: number; readonly rate: number }) => amount * (1 + rate)
+
+          export const getTotal = ({ amount }: typeof GetTotalInputSchema.Type) => getTaxed({ amount, rate: 0.1 })
+        `
+      }),
+      RuleExample.make({
+        title: "a private helper with positional parameters",
+        file: "packages/x/src/feature/total/total.pure.ts",
+        code: `
+          import type { GetTotalInputSchema } from "./total.schema.ts"
+
+          const getTaxed = (amount: number, rate: number) => amount * (1 + rate)
+
+          export const getTotal = ({ amount }: typeof GetTotalInputSchema.Type) => getTaxed(amount, 0.1)
+        `,
+        flags: ObjectInputLint
+      }),
+      RuleExample.make({
+        title: "a private helper named off the list",
+        file: "packages/x/src/feature/total/total.pure.ts",
+        code: `
+          import type { GetTotalInputSchema } from "./total.schema.ts"
+
+          const taxed = ({ amount }: { readonly amount: number }) => amount * 1.1
+
+          export const getTotal = ({ amount }: typeof GetTotalInputSchema.Type) => taxed({ amount })
+        `,
+        flags: HelperNamesLint
       }),
       RuleExample.make({
         title: "an inline input type",
@@ -163,6 +199,7 @@ export const PureFilesRule = Rule.make({
     NoComponentLint,
     OnlyFunctionsLint,
     ObjectInputLint,
+    HelperNamesLint,
     SchemaInputLint,
     ColocatedTestLint
   ]

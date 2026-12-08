@@ -19,6 +19,17 @@
     <meta property="og:image" content="https://will.kndwin.dev/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
+      @keyframes will-flash {
+        from {
+          background: color-mix(in srgb, var(--amber-9) 28%, transparent);
+        }
+        to {
+          background: transparent;
+        }
+      }
+      [data-flash] {
+        animation: will-flash 1.4s ease-out;
+      }
       @media (max-width: 860px) {
         html[data-menu="open"] {
           overflow: hidden;

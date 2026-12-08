@@ -2,11 +2,10 @@
   "name": "@will/example-base-server-reylo",
   "version": "0.0.0",
   "private": true,
-  "description": "The invoices example's server on reylo: command handlers, projections and queries are .sql files that reylo types, run through effect/sql so they share Will's transaction.",
+  "description": "The invoices example's server on reylo: command handlers, event handlers and queries are .sql files that reylo types, run through effect/sql so they share Will's transaction.",
   "type": "module",
   "exports": {
-    "./server": "./src/platform/server/server.make.ts",
-    "./invoice-module": "./src/feature/invoice/invoice.module.ts"
+    "./server": "./src/platform/server/server.make.ts"
   },
   "scripts": {
     "migrate": "reylo migrate deploy --url sqlite:${DATABASE_FILE:-will-invoices-reylo.db}",

@@ -2,7 +2,7 @@
   "name": "@will/core",
   "version": "0.0.0",
   "private": true,
-  "description": "Will's core: commands, projections, reactions and modules with their events, and the runtime that appends events and projects them in one transaction.",
+  "description": "Will's core: events, commands and reactions with their handlers, and the runtime that appends events and projects them in one transaction.",
   "homepage": "https://will.kndwin.dev",
   "license": "MIT",
   "repository": {
@@ -17,11 +17,9 @@
   "exports": {
     "./event": "./src/platform/event/event.make.ts",
     "./command": "./src/feature/command/command.make.ts",
-    "./projection": "./src/feature/projection/projection.make.ts",
     "./reaction": "./src/feature/reaction/reaction.make.ts",
     "./call-stack": "./src/feature/call-stack/call-stack.pure.ts",
     "./call-stack-schema": "./src/feature/call-stack/call-stack.schema.ts",
-    "./module": "./src/platform/module/module.make.ts",
     "./will": "./src/platform/will/will.service.ts",
     "./will-schema": "./src/platform/will/will.schema.ts"
   },

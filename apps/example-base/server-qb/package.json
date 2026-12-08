@@ -2,11 +2,10 @@
   "name": "@will/example-base-server-qb",
   "version": "0.0.0",
   "private": true,
-  "description": "The invoices example's server on effect-qb: one table definition that its command handlers, projections and queries all build on, run through effect/sql.",
+  "description": "The invoices example's server on effect-qb: one table definition that its command handlers, event handlers and queries all build on, run through effect/sql.",
   "type": "module",
   "exports": {
-    "./server": "./src/platform/server/server.make.ts",
-    "./invoice-module": "./src/feature/invoice/invoice.module.ts"
+    "./server": "./src/platform/server/server.make.ts"
   },
   "scripts": {
     "dev": "bun src/main.ts",

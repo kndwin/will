@@ -1,14 +1,12 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect, Exit, Layer, Match, Schedule, Schema } from "effect"
+import { Effect, Layer, Match, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
 import * as Command from "../src/feature/command/command.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
-import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
-import * as Module from "../src/platform/module/module.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-sqlite/will.migration.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
@@ -16,20 +14,20 @@ class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("Inv
   invoiceId: Schema.String
 }) {}
 
-const InvoiceIssuedEvent = Event.make("InvoiceIssued", {
+class InvoiceIssuedEvent extends Event.Service<InvoiceIssuedEvent>()("InvoiceIssued", {
   payload: { invoiceId: Schema.String, total: Schema.Number },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-const InvoicePaidEvent = Event.make("InvoicePaid", {
+class InvoicePaidEvent extends Event.Service<InvoicePaidEvent>()("InvoicePaid", {
   payload: { invoiceId: Schema.String, amount: Schema.Number },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
-const ReceiptSentEvent = Event.make("ReceiptSent", {
+class ReceiptSentEvent extends Event.Service<ReceiptSentEvent>()("ReceiptSent", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
-})
+}) {}
 
 class IssueInvoiceCommand extends Command.Service<IssueInvoiceCommand>()("IssueInvoice", {
   payload: { invoiceId: Schema.String, total: Schema.Number },
@@ -65,15 +63,22 @@ const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) =>
   })
 )
 
-const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], (sql) => ({
-  InvoiceIssued: ({ payload }) =>
-    sql`INSERT INTO invoices (id, total, status) VALUES (${payload.invoiceId}, ${payload.total}, 'open')`,
-  InvoicePaid: ({ payload }) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`
-}))
+const withSql = <A, E>(run: (sql: SqlClient.SqlClient) => Effect.Effect<A, E>) =>
+  Effect.flatMap(SqlClient.SqlClient, run)
 
-const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
-  ReceiptSent: ({ payload }) => sql`INSERT INTO receipts (invoice_id) VALUES (${payload.invoiceId})`
-}))
+const InvoiceIssuedEventHandler = InvoiceIssuedEvent.toLayer(({ payload }) =>
+  withSql(
+    (sql) => sql`INSERT INTO invoices (id, total, status) VALUES (${payload.invoiceId}, ${payload.total}, 'open')`
+  )
+)
+
+const InvoicePaidEventHandler = InvoicePaidEvent.toLayer(({ payload }) =>
+  withSql((sql) => sql`UPDATE invoices SET status = 'paid' WHERE id = ${payload.invoiceId}`)
+)
+
+const ReceiptSentEventHandler = ReceiptSentEvent.toLayer(({ payload }) =>
+  withSql((sql) => sql`INSERT INTO receipts (invoice_id) VALUES (${payload.invoiceId})`)
+)
 
 const sent: Array<string> = []
 
@@ -90,11 +95,10 @@ const SendReceiptReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }
   })
 )
 
-const InvoiceModule = Module.make("invoice", {
+const invoice = {
   commands: [IssueInvoiceCommand, PayInvoiceCommand],
-  projections: [InvoiceProjection, ReceiptProjection],
   reactions: [SendReceiptReaction]
-})
+} as const
 
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -127,8 +131,15 @@ const makeInterrupted = (status: string) =>
   )
 
 const makeLayer = (durable: boolean, before: Layer.Layer<never, unknown, SqlClient.SqlClient> = Layer.empty) =>
-  Will.layer([InvoiceModule]).pipe(
-    Layer.provide([IssueInvoiceCommandHandler, PayInvoiceCommandHandler, makeReactionHandler(durable)]),
+  Will.layer(invoice).pipe(
+    Layer.provide([
+      IssueInvoiceCommandHandler,
+      PayInvoiceCommandHandler,
+      makeReactionHandler(durable),
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler
+    ]),
     Layer.provideMerge(before),
     Layer.provideMerge(Tables),
     Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
@@ -288,22 +299,10 @@ describe("Will", () => {
   )
 })
 
-describe("Module.makeGraph", () => {
-  it.effect("refuses a module with an event nothing projects", () =>
-    Effect.gen(function* () {
-      // Arrange
-      const module = Module.make("invoice", { ...InvoiceModule, projections: [] })
-      const layer = Will.layer([module]).pipe(Layer.provide(SqliteClient.layer({ filename: ":memory:" })))
-      // Act
-      const exit = yield* Effect.exit(Layer.build(layer))
-      // Assert
-      assert.strictEqual(Exit.hasDies(exit), true)
-    }).pipe(Effect.scoped)
-  )
-
+describe("Will.makeGraph", () => {
   it("declares the same call stack the log records", () => {
     // Arrange
-    const graph = Module.makeGraph(InvoiceModule)
+    const graph = Will.makeGraph(invoice)
     // Act
     const stacks = getDeclaredStacks({ graph }).map((lines) => getStackText({ lines }))
     // Assert
@@ -311,9 +310,9 @@ describe("Module.makeGraph", () => {
       stacks[1],
       [
         "PayInvoice                       command",
-        "└─ InvoicePaid                   event     projected",
+        "└─ InvoicePaid                   event",
         "   └─ SendReceipt                reaction",
-        "      └─ ReceiptSent             event     projected"
+        "      └─ ReceiptSent             event"
       ].join("\n")
     )
   })

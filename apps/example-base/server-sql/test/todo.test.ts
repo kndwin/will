@@ -1,12 +1,11 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
 import { getDeclaredStacks, getGraphIssues, getRecordedStack, getStackText } from "@will/core/call-stack"
-import * as Module from "@will/core/module"
 import { Will } from "@will/core/will"
 import { Effect, Layer } from "effect"
 import { SqlClient } from "effect/sql"
 import { AddTodoCommand, CompleteTodoCommand } from "../src/feature/todo/todo.command.ts"
-import { TodoModule } from "../src/feature/todo/todo.module.ts"
+import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "../src/feature/todo/todo.reaction.ts"
 import * as Migration from "../src/platform/migration/migration.make.ts"
 import * as Server from "../src/platform/server/server.make.ts"
 
@@ -18,7 +17,10 @@ const TestLayer = Server.makeWill({ unreachable: ["bo"] }).pipe(
 describe("the todo module", () => {
   it("declares a chain from completing a todo to notifying the list", () => {
     // Arrange
-    const graph = Module.makeGraph(TodoModule)
+    const graph = Will.makeGraph({
+      commands: [AddTodoCommand, CompleteTodoCommand],
+      reactions: [NotifyAssigneeReaction, CloseListReaction, NotifyListReaction]
+    })
     // Act
     const issues = getGraphIssues({ graph })
     const stacks = getDeclaredStacks({ graph }).map((lines) => getStackText({ lines }))
@@ -28,12 +30,12 @@ describe("the todo module", () => {
       stacks[1],
       [
         "CompleteTodo                     command",
-        "└─ TodoCompleted                 event     projected",
+        "└─ TodoCompleted                 event",
         "   └─ CloseList                  reaction",
-        "      └─ ListCompleted           event     projected",
+        "      └─ ListCompleted           event",
         "         └─ NotifyList           reaction",
-        "            └─ NotificationSent  event     projected",
-        "            └─ NotificationFailed event     projected"
+        "            └─ NotificationSent  event",
+        "            └─ NotificationFailed event"
       ].join("\n")
     )
   })

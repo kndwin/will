@@ -1,4 +1,4 @@
 import * as Element from "@weft/engine-html-css/Element"
-import { TextBaseRecipe } from "./text.component.recipe.ts"
+import { TextWebRecipe } from "./text.component.recipe.web.ts"
 
-export const Text = Element.make(TextBaseRecipe)
+export const Text = Element.make(TextWebRecipe)

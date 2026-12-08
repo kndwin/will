@@ -5,9 +5,16 @@ import { Will } from "@will/core/will"
 import { Layer } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { WorkflowEngine } from "effect/workflow"
+import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
+import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
 import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
-import { InvoiceModule } from "../../feature/invoice/invoice.module.ts"
+import {
+  InvoiceIssuedEventHandler,
+  InvoicePaidEventHandler,
+  ReceiptFailedEventHandler,
+  ReceiptSentEventHandler
+} from "../../feature/invoice/invoice.event-handler.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 import { TodoNotifier } from "../../feature/todo/todo-notifier.service.ts"
 import { AddTodoCommandHandler, CompleteTodoCommandHandler } from "../../feature/todo/todo.command-handler.ts"
@@ -16,10 +23,21 @@ import {
   NotifyAssigneeReactionHandler,
   NotifyListReactionHandler
 } from "../../feature/todo/todo.reaction-handler.ts"
-import { TodoModule } from "../../feature/todo/todo.module.ts"
+import { AddTodoCommand, CompleteTodoCommand } from "../../feature/todo/todo.command.ts"
+import {
+  ListCompletedEventHandler,
+  NotificationFailedEventHandler,
+  NotificationSentEventHandler,
+  TodoAddedEventHandler,
+  TodoCompletedEventHandler
+} from "../../feature/todo/todo.event-handler.ts"
+import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "../../feature/todo/todo.reaction.ts"
 
 export const makeWill = (options: { readonly unreachable: ReadonlyArray<string> } = { unreachable: [] }) =>
-  Will.layer([InvoiceModule, TodoModule]).pipe(
+  Will.layer({
+    commands: [IssueInvoiceCommand, PayInvoiceCommand, AddTodoCommand, CompleteTodoCommand],
+    reactions: [SendReceiptReaction, NotifyAssigneeReaction, CloseListReaction, NotifyListReaction]
+  }).pipe(
     Layer.provide([
       IssueInvoiceCommandHandler,
       PayInvoiceCommandHandler,
@@ -28,7 +46,16 @@ export const makeWill = (options: { readonly unreachable: ReadonlyArray<string> 
       CompleteTodoCommandHandler,
       NotifyAssigneeReactionHandler,
       CloseListReactionHandler,
-      NotifyListReactionHandler
+      NotifyListReactionHandler,
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler,
+      ReceiptFailedEventHandler,
+      TodoAddedEventHandler,
+      TodoCompletedEventHandler,
+      ListCompletedEventHandler,
+      NotificationSentEventHandler,
+      NotificationFailedEventHandler
     ]),
     Layer.provide(TodoNotifier.layer(options)),
     Layer.provide(WorkflowEngine.layerMemory)

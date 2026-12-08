@@ -11,6 +11,7 @@ const CodeBlockDescriptor = Kit.make({
     copy: { states: { copied: "[data-copied]", floating: "[data-floating]" } },
     content: { states: { wrap: "[data-wrap]", collapsed: "[data-collapsed]" } },
     scroll: { states: {} },
+    viewport: { states: {} },
     scrollbar: {
       states: { scrolling: "[data-scrolling]", hovering: "[data-hovering]", vertical: "[data-orientation=vertical]" }
     },

@@ -73,17 +73,28 @@ export const getRouteTitle = ({ route }: typeof GetMarkdownPathInputSchema.Type)
     Match.orElse((page) => `${page.title} · will`)
   )
 
-const getAttribute = (text: string) =>
+const getAttribute = ({ text }: { readonly text: string }) =>
   text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 
-const getShell = (shell: string, route: typeof GetMarkdownPathInputSchema.Type.route, description: string) => {
-  const title = getAttribute(getRouteTitle({ route }))
+const getShell = ({
+  shell,
+  route,
+  description
+}: {
+  readonly shell: string
+  readonly route: typeof GetMarkdownPathInputSchema.Type.route
+  readonly description: string
+}) => {
+  const title = getAttribute({ text: getRouteTitle({ route }) })
   return shell
     .replace(
       `<title>${siteTitle}</title>`,
       `<title>${title}</title>\n    <link rel="canonical" href="${siteUrl}${AppRoute.print({ ...route, search: {} })}" />`
     )
-    .replaceAll(`content="${getAttribute(siteDescription)}"`, `content="${getAttribute(description)}"`)
+    .replaceAll(
+      `content="${getAttribute({ text: siteDescription })}"`,
+      `content="${getAttribute({ text: description })}"`
+    )
     .replace(`<meta property="og:title" content="${siteTitle}" />`, `<meta property="og:title" content="${title}" />`)
 }
 
@@ -93,7 +104,10 @@ export const getNotFoundShell = ({ shell }: typeof GetNotFoundShellInputSchema.T
       `<title>${siteTitle}</title>`,
       `<title>${notFoundTitle}</title>\n    <meta name="robots" content="noindex" />`
     )
-    .replaceAll(`content="${getAttribute(siteDescription)}"`, `content="${getAttribute(notFoundDescription)}"`)
+    .replaceAll(
+      `content="${getAttribute({ text: siteDescription })}"`,
+      `content="${getAttribute({ text: notFoundDescription })}"`
+    )
     .replace(
       `<meta property="og:title" content="${siteTitle}" />`,
       `<meta property="og:title" content="${notFoundTitle}" />`
@@ -122,14 +136,14 @@ export const getShellFiles = ({ search, shell }: typeof GetShellFilesInputSchema
         Match.when("/", () => "/index.html"),
         Match.orElse((path) => `${path}.html`)
       ),
-      content: getShell(
+      content: getShell({
         shell,
-        page.route,
-        Match.value(page.tag).pipe(
+        route: page.route,
+        description: Match.value(page.tag).pipe(
           Match.when("Introduction", () => siteDescription),
           Match.orElse(() => page.content.summary)
         )
-      )
+      })
     }))
   ]
 }

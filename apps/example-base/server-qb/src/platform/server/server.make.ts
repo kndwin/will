@@ -5,14 +5,32 @@ import * as QueriesApi from "@will/example-base-shared/queries-api"
 import { Layer } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { WorkflowEngine } from "effect/workflow"
+import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
+import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
 import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
-import { InvoiceModule } from "../../feature/invoice/invoice.module.ts"
+import {
+  InvoiceIssuedEventHandler,
+  InvoicePaidEventHandler,
+  ReceiptFailedEventHandler,
+  ReceiptSentEventHandler
+} from "../../feature/invoice/invoice.event-handler.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 
 export const makeWill = () =>
-  Will.layer([InvoiceModule]).pipe(
-    Layer.provide([IssueInvoiceCommandHandler, PayInvoiceCommandHandler, SendReceiptReactionHandler]),
+  Will.layer({
+    commands: [IssueInvoiceCommand, PayInvoiceCommand],
+    reactions: [SendReceiptReaction]
+  }).pipe(
+    Layer.provide([
+      IssueInvoiceCommandHandler,
+      PayInvoiceCommandHandler,
+      SendReceiptReactionHandler,
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler,
+      ReceiptFailedEventHandler
+    ]),
     Layer.provide(WorkflowEngine.layerMemory)
   )
 

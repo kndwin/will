@@ -5,8 +5,8 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
 
 ## Layout
 
-- `packages/core`: `@will/core`. `Event`, `Command`, `Projection`, `Reaction` and `Module` declare a module, and
-  `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
+- `packages/core`: `@will/core`. `Event`, `Command` and `Reaction` declare a module, and
+  `Will.layer({ commands, reactions })` runs it on a `SqlClient`, keeping its log in `will_commands`,
   `will_events` and `will_reactions`. Core ships no migration: those tables are a recipe, copied into a project by
   `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` (`bin/will.ts`, `src/feature/add`,
   recipes in `registry/table/<tooling>-<database>`). The examples hold copies, in `src/platform/will/` or
@@ -17,15 +17,15 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
     migration: each server creates its tables with its own tooling, in `platform/migration/migration.make.ts` (an
     effect/sql `Migrator`, with effect-qb's `Query.createTable` over the `*.table.ts` in `server-qb`) or, in
     `server-reylo`, `reylo migrate` over `reylo/schema.sql`. Will's tables come from `will add table` in each.
-  - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, projections and `*.query.ts` reads, written
+  - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, event handlers and `*.query.ts` reads, written
     with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
   - `client`: the effect-ui client. `WILL_API_URL` picks the server.
 - `apps/example-warp/{server,client}`: the same module with Warp. The server has the `commands` group only; every read
   is a shape over the table the events project to, never over Will's own tables.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
-- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.command.ts`,
-  `x.command-handler.ts`, `x.projection.ts`, `x.query.ts`, `x.reaction.ts`, `x.reaction-handler.ts` and `x.module.ts`.
+- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.event-handler.ts`,
+  `x.command.ts`, `x.command-handler.ts`, `x.query.ts`, `x.reaction.ts` and `x.reaction-handler.ts`.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 
@@ -39,12 +39,17 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
 - A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event, then goes to
   `running` and `done` or `failed`. `Will.layer` picks up rows left `pending` or `running` when it is built: it runs
   them, except a plain reaction left `running`, which it records as failed. So Will's tables must exist first.
-- A command and a reaction are service classes (`Command.Service`, `Reaction.Service`), and a handler is a Layer for
-  one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services). A module
-  lists the classes; `Will.layer` requires every handler, so a missing one is a type error. A handler may use the
+- An event, a command and a reaction are service classes (`Event.Service`, `Command.Service`, `Reaction.Service`), and a handler is a Layer for
+  one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services).
+  `Will.layer` takes the classes and requires every handler, so a missing one is a type error. There is no `Module`
+  value: a module is a folder. A handler may use the
   `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
-- An event only projects to tables, in the transaction that appends it. That is why reads stay consistent.
+- An event only projects to tables, in the transaction that appends it. That is why reads stay consistent. The
+  projection is the event's handler, in `x.event-handler.ts`: `XEvent.toLayer(…)`. The handler is never passed the
+  `SqlClient`: it takes it when its layer is built (`Effect.map(SqlClient.SqlClient, (sql) => (event) => …)`) or from
+  context, and either way its statement runs in Will's transaction. `Will.layer` requires one for every event its
+  commands and reactions can write. There is no `Projection` module and no `x.projection.ts`.
 - Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.
 - After changing a `.sql` file or `reylo/schema.sql` in `server-reylo`, run
   `pnpm --filter @will/example-base-server-reylo generate` (after a schema change, `reylo migrate new <name>` first).
@@ -59,7 +64,8 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
 - Files are named by kind: `x.pure.ts`, `x.pure.map.ts`, `x.schema.ts`, `x.constant.ts`, `x.make.ts`, `x.build.ts`,
   `x.component.ts`, `x.update.ts`, `x.view.ts`, `x.command.ts`. A file of no declared kind fails `reed check`.
 - Pure files export functions only. Each takes one object parameter typed from a Schema in a `*.schema.ts`, and has a
-  colocated test (`x.pure.ts` → `x.pure.test.ts`).
+  colocated test (`x.pure.ts` → `x.pure.test.ts`). A private helper in one is written the same way: one object
+  parameter (its type may be inline) and a `get…`, `compose…`, `is…`, `has…`, `should…` or `mapXToY` name.
 - No comments, no ternaries (use `Match` from `effect`), braces on every `if` and `for`.
 - The file kind decides how its functions are named (`function-names`): `get…` in a `*.pure.ts`, `map…To…` in a
   `*.pure.map.ts`, `is…`/`has…` in a `*.pure.predicate.ts`.
@@ -67,6 +73,8 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
   `InvoiceTotalInvalidError`, not `InvoiceRejected { reason }`. The text a person reads is written where it is matched.
 - A client Command propagates its typed error (`command-errors`): no `Effect.match` or `Effect.catch` in a
   `*.command.ts`. Drop the errors it can't have with `Effect.catchTags`, and use `Command.match` in the update.
+- A view is built from Weft components (`weft-components`): no `style` attribute and no class name in a `*.view.ts`.
+  A look that is missing is a new recipe in `platform/ui`.
 - Tests are written as `// Arrange`, `// Act`, `// Assert`.
 
 ## Before you push

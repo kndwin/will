@@ -4,24 +4,45 @@ import { Effect, Layer, Redacted, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import * as Command from "../src/feature/command/command.make.ts"
-import * as Projection from "../src/feature/projection/projection.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-postgres/will.migration.ts"
-import * as Module from "../src/platform/module/module.make.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
 const url = process.env["WILL_PG_URL"]
 
-const NoteAddedEvent = Event.make("NoteAdded", {
+class NoteAddedEvent extends Event.Service<NoteAddedEvent>()("NoteAdded", {
   payload: { noteId: Schema.String, text: Schema.String },
   key: (payload) => payload.noteId
-})
+}) {}
 
-const NoteIndexedEvent = Event.make("NoteIndexed", {
+class NoteIndexedEvent extends Event.Service<NoteIndexedEvent>()("NoteIndexed", {
   payload: { noteId: Schema.String },
   key: (payload) => payload.noteId
+}) {}
+
+class NoteCopiedEvent extends Event.Service<NoteCopiedEvent>()("NoteCopied", {
+  payload: { noteId: Schema.String },
+  key: (payload) => payload.noteId
+}) {}
+
+const CopyNoteCommand = Command.make("CopyNote", {
+  payload: { noteIds: Schema.Array(Schema.String) },
+  events: [NoteCopiedEvent]
 })
+
+const CopyNoteCommandHandler = Layer.succeed(CopyNoteCommand, ({ payload }) =>
+  Effect.succeed(payload.noteIds.map((noteId) => NoteCopiedEvent.make({ noteId })))
+)
+
+const NoteCopiedEventHandler = NoteCopiedEvent.toLayer(
+  Effect.map(
+    SqlClient.SqlClient,
+    (sql) =>
+      ({ payload }) =>
+        sql`INSERT INTO will_test_notes (id, text, indexed) VALUES (${payload.noteId}, 'copy', 'no')`
+  )
+)
 
 const AddNoteCommand = Command.make("AddNote", {
   payload: { noteId: Schema.String, text: Schema.String },
@@ -37,21 +58,23 @@ const AddNoteCommandHandler = Layer.succeed(AddNoteCommand, ({ payload }) =>
   Effect.succeed([NoteAddedEvent.make(payload)])
 )
 
-const NoteProjection = Projection.make([NoteAddedEvent, NoteIndexedEvent], (sql) => ({
-  NoteAdded: ({ payload }) =>
-    sql`INSERT INTO will_test_notes (id, text, indexed) VALUES (${payload.noteId}, ${payload.text}, 'no')`,
-  NoteIndexed: ({ payload }) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
-}))
+const NoteAddedEventHandler = NoteAddedEvent.toLayer(({ payload }) =>
+  Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`INSERT INTO will_test_notes (id, text, indexed) VALUES (${payload.noteId}, ${payload.text}, 'no')`
+  )
+)
+
+const NoteIndexedEventHandler = NoteIndexedEvent.toLayer(({ payload }) =>
+  Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`UPDATE will_test_notes SET indexed = 'yes' WHERE id = ${payload.noteId}`
+  )
+)
 
 const IndexNoteReactionHandler = IndexNoteReaction.toLayer(({ cause }) =>
   Effect.succeed([NoteIndexedEvent.make({ noteId: cause.payload.noteId })])
 ).pipe(IndexNoteReaction.durable({ retry: Schedule.recurs(1) }))
-
-const NoteModule = Module.make("note", {
-  commands: [AddNoteCommand],
-  projections: [NoteProjection],
-  reactions: [IndexNoteReaction]
-})
 
 const Tables = Layer.effectDiscard(
   Effect.gen(function* () {
@@ -62,8 +85,15 @@ const Tables = Layer.effectDiscard(
   })
 )
 
-const TestLayer = Will.layer([NoteModule]).pipe(
-  Layer.provide([AddNoteCommandHandler, IndexNoteReactionHandler]),
+const TestLayer = Will.layer({ commands: [AddNoteCommand, CopyNoteCommand], reactions: [IndexNoteReaction] }).pipe(
+  Layer.provide([
+    AddNoteCommandHandler,
+    CopyNoteCommandHandler,
+    IndexNoteReactionHandler,
+    NoteAddedEventHandler,
+    NoteIndexedEventHandler,
+    NoteCopiedEventHandler
+  ]),
   Layer.provideMerge(Tables),
   Layer.provideMerge(PgClient.layer({ url: Redacted.make(url ?? "") })),
   Layer.provide(WorkflowEngine.layerMemory)
@@ -86,6 +116,33 @@ describe.skipIf(url === undefined)("Will on Postgres", () => {
         [log.commands.length, log.events.map((event) => event.tag), log.reactions.map((reaction) => reaction.status)],
         [1, ["NoteAdded", "NoteIndexed"], ["done"]]
       )
+    }).pipe(Effect.provide(TestLayer))
+  )
+
+  it.live("runs a projection that took the SqlClient when its layer was built", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      // Act
+      yield* will.dispatch(CopyNoteCommand, { noteIds: ["copy_1", "copy_2"] })
+      const rows = yield* sql`SELECT id FROM will_test_notes ORDER BY id`
+      // Assert
+      assert.deepStrictEqual(rows, [{ id: "copy_1" }, { id: "copy_2" }])
+    }).pipe(Effect.provide(TestLayer))
+  )
+
+  it.live("rolls that projection back with the rest of the command when a later event fails", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      // Act
+      const exit = yield* Effect.exit(will.dispatch(CopyNoteCommand, { noteIds: ["copy_3", "copy_3"] }))
+      const rows = yield* sql`SELECT id FROM will_test_notes`
+      const log = yield* will.log
+      // Assert
+      assert.deepStrictEqual([exit._tag, rows, log.commands.length, log.events.length], ["Failure", [], 0, 0])
     }).pipe(Effect.provide(TestLayer))
   )
 })

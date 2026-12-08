@@ -4,6 +4,23 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- chore: `pure-files` now also checks private helpers: every top-level function in a pure file takes one object parameter (`object-input`) and is named `get…`, `compose…`, `is…`, `has…`, `should…` or `mapXToY` (`helper-names`). The helpers in the docs, `@will/core`'s call stack and the commit lint are rewritten to match.
+- chore: a `weft-components` rule keeps `style` attributes and class names out of `*.view.ts`. The docs and example views are rebuilt on Weft components (`Waterfall`, `Demo…`, `Content…`, `Hero`, new `Text` and `CodeBlock` options), and the demo's CSS is gone from `index.html`.
+- feat: the introduction demo shows its requests as a waterfall: a header row with a time axis, one flat row per command, event and reaction, bars on one shared axis and a mark for now.
+
+- feat!: an event is declared like a command and a reaction: `class InvoicePaidEvent extends
+  Event.Service<InvoicePaidEvent>()("InvoicePaid", { payload, key })`. Its projection is its handler, a Layer in
+  `x.event-handler.ts`: `InvoicePaidEvent.toLayer((event) => …)`. The handler is not passed `sql`: it takes the
+  `SqlClient` when its layer is built, or from context, and runs in the command's transaction either way.
+  `Will.layer` requires one for every event its commands and reactions can write, so a missing one is a type error.
+  `Projection` and the `x.projection.ts` file kind are gone.
+- feat!: `Module` is gone. `Will.layer({ commands, reactions })` takes the classes directly, and `Will.makeGraph` takes
+  the same lists. The `x.module.ts` file kind is removed.
+- feat: `getEventStack` reads the call stack that follows from one event. The docs show the stacks of each command and
+  event on Commands, Events, Get started and Call stacks.
+- feat: the docs' introduction has a demo you can press: pay an invoice, pay it twice, or make the mailer bounce or go
+  down, and watch the call stack and the table change. The docs' invoice example now chains reactions: a receipt is
+  sent or fails, and each outcome sets off a further reaction.
 - feat: `@will/core`, with `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`, and `Will.layer`, which runs a command, its events and their projections in one transaction and records every call stack
 - feat: `apps/example-base`, invoices on Will with three servers that write the same module with effect/sql, effect-qb and reylo, and an effect-ui client
 - feat: `apps/example-warp`, the same module where the server only takes commands and every read is a Warp shape over the projected table, not over Will's own tables

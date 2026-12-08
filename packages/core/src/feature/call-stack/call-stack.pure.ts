@@ -1,27 +1,27 @@
 import { Match } from "effect"
 import type {
   GetDeclaredStacksInputSchema,
+  GetEventStackInputSchema,
   GetGraphIssuesInputSchema,
   GetRecordedStackInputSchema,
   GetStackTextInputSchema,
   GraphIssueSchema,
-  ModuleGraphSchema,
+  GraphSchema,
   StackLineSchema
 } from "./call-stack.schema.ts"
 
-const getProjectedNote = (graph: typeof ModuleGraphSchema.Type, tag: string) =>
-  Match.value(graph.projected.includes(tag)).pipe(
-    Match.when(true, () => "projected"),
-    Match.orElse(() => "")
-  )
-
-const getEventLines = (
-  graph: typeof ModuleGraphSchema.Type,
-  tag: string,
-  depth: number,
-  seen: ReadonlyArray<string>
-): ReadonlyArray<typeof StackLineSchema.Type> => [
-  { depth, kind: "event", tag, note: getProjectedNote(graph, tag) },
+const getEventLines = ({
+  graph,
+  tag,
+  depth,
+  seen
+}: {
+  readonly graph: typeof GraphSchema.Type
+  readonly tag: string
+  readonly depth: number
+  readonly seen: ReadonlyArray<string>
+}): ReadonlyArray<typeof StackLineSchema.Type> => [
+  { depth, kind: "event", tag, note: "" },
   ...graph.reactions
     .filter((reaction) => reaction.on === tag)
     .flatMap((reaction): ReadonlyArray<typeof StackLineSchema.Type> => {
@@ -36,7 +36,9 @@ const getEventLines = (
       }
       return [
         line,
-        ...reaction.events.flatMap((event) => getEventLines(graph, event, depth + 2, [...seen, reaction.tag]))
+        ...reaction.events.flatMap((event) =>
+          getEventLines({ graph, tag: event, depth: depth + 2, seen: [...seen, reaction.tag] })
+        )
       ]
     })
 ]
@@ -44,26 +46,16 @@ const getEventLines = (
 export const getDeclaredStacks = ({ graph }: typeof GetDeclaredStacksInputSchema.Type) =>
   graph.commands.map((command): ReadonlyArray<typeof StackLineSchema.Type> => [
     { depth: 0, kind: "command", tag: command.tag, note: "" },
-    ...command.events.flatMap((event) => getEventLines(graph, event, 1, []))
+    ...command.events.flatMap((event) => getEventLines({ graph, tag: event, depth: 1, seen: [] }))
   ])
+
+export const getEventStack = ({ graph, tag }: typeof GetEventStackInputSchema.Type) =>
+  getEventLines({ graph, tag, depth: 0, seen: [] })
 
 export const getGraphIssues = ({
   graph
-}: typeof GetGraphIssuesInputSchema.Type): ReadonlyArray<typeof GraphIssueSchema.Type> => {
-  const written = [
-    ...new Set([
-      ...graph.commands.flatMap((command) => command.events),
-      ...graph.reactions.flatMap((reaction) => reaction.events)
-    ])
-  ]
-  const idle = written
-    .filter((tag) => !graph.projected.includes(tag) && !graph.reactions.some((reaction) => reaction.on === tag))
-    .map((tag) => ({
-      kind: "event-without-effect" as const,
-      tag,
-      message: `${tag} has no projection and no reaction, so writing it changes nothing.`
-    }))
-  const loops = [
+}: typeof GetGraphIssuesInputSchema.Type): ReadonlyArray<typeof GraphIssueSchema.Type> =>
+  [
     ...new Set(
       getDeclaredStacks({ graph })
         .flat()
@@ -75,8 +67,6 @@ export const getGraphIssues = ({
     tag,
     message: `${tag} leads back to the event that triggers it.`
   }))
-  return [...idle, ...loops]
-}
 
 export const getRecordedStack = ({
   command,

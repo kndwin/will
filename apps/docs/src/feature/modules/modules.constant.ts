@@ -1,5 +1,5 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
-import { moduleCode } from "../../platform/example/example.constant.ts"
+import { runCode } from "../../platform/example/example.constant.ts"
 
 const before = `invoice/
   invoice.repo.ts          findById, insert, markPaid
@@ -8,9 +8,8 @@ const before = `invoice/
 const after = `invoice/
   invoice.event.ts         InvoiceIssued, InvoicePaid
   invoice.command.ts       PayInvoice: check, return InvoicePaid
-  invoice.projection.ts    InvoicePaid → invoices
-  invoice.reaction.ts      InvoicePaid → SendReceipt → ReceiptSent
-  invoice.module.ts        the four, put together`
+  invoice.event-handler.ts InvoicePaid → invoices, a Layer for the event
+  invoice.reaction.ts      InvoicePaid → SendReceipt → ReceiptSent or ReceiptFailed`
 
 export const modulesPage: typeof PageSchema.Type = {
   title: "Modules",
@@ -50,13 +49,13 @@ export const modulesPage: typeof PageSchema.Type = {
       ]
     },
     {
-      heading: "Module.make",
+      heading: "Putting it together",
       blocks: [
         {
           _tag: "Text",
-          text: "Module.make collects a module's commands, projections and reactions under one name; the events come with them. It lists declarations, not handlers: each handler is a Layer provided to Will.layer, and leaving one out is a type error. It is the unit an app composes, and because everything in it is declared, it is also where the module's call stacks can be read from."
+          text: "A module is a folder, not a value: nothing has to collect it. Will.layer takes the commands and reactions an app runs, from as many modules as it has; the events come with them. It takes declarations, not handlers: each handler is a Layer provided to Will.layer, and so is the projection of every event, and leaving one out is a type error. Because everything is declared, the same lists are where the call stacks can be read from."
         },
-        { _tag: "Code", title: "invoice.module.ts", code: moduleCode, language: "ts" }
+        { _tag: "Code", title: "main.ts", code: runCode, language: "ts" }
       ]
     },
     {

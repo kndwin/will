@@ -61,6 +61,7 @@ export const CodeBlockClassesSchema = Schema.Struct({
   copy: Schema.String,
   content: Schema.String,
   scroll: Schema.String,
+  viewport: Schema.String,
   scrollbar: Schema.String,
   thumb: Schema.String,
   expand: Schema.String,

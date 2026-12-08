@@ -35,6 +35,7 @@ export const TextBaseRecipe = Recipe.make(TextParts)({
         whiteSpace: Style.WhiteSpace.NoWrap
       }
     }),
-    caps: Variant.makeFlag({ root: { textTransform: Style.TextTransform.Uppercase } })
+    caps: Variant.makeFlag({ root: { textTransform: Style.TextTransform.Uppercase } }),
+    scroll: Variant.makeFlag({ root: { overflow: Style.Overflow.Auto } })
   }
 })

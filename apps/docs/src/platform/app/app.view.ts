@@ -15,6 +15,7 @@ import { ReactionsPage } from "../../feature/reactions/reactions.view.ts"
 import { getMode } from "../look/look.pure.ts"
 import { Logo } from "../logo/logo.view.ts"
 import { Button, ButtonLink } from "../ui/button.ts"
+import { ContentColumn } from "../ui/content.ts"
 import { Layout, LayoutContent, LayoutHeader, LayoutPanel, LayoutSlot } from "../ui/layout.ts"
 import { Section } from "../ui/section.ts"
 import { HStack, VStack } from "../ui/stack.ts"
@@ -227,25 +228,14 @@ export const view = (def: typeof AppDef, parts: Parts) =>
         LayoutPanel(h.nav, { side: "start", flush: true, drawer: true, collapse: !model.menu })
           .attr("aria-label", "Pages")
           .children(Sidebar(h, model)),
-        LayoutContent(h.main)
-          .attr(
-            "style",
-            Match.value(model.route._tag).pipe(
-              Match.when("Introduction", () => "max-width: none;"),
-              Match.orElse(() => undefined)
+        LayoutContent(h.main, { wide: model.route._tag === "Introduction" }).children(
+          ContentColumn(h.div, {
+            width: Match.value(model.route._tag).pipe(
+              Match.when("Introduction", () => "wide" as const),
+              Match.orElse(() => "page" as const)
             )
-          )
-          .children(
-            VStack(h.div, { gap: "8" })
-              .attr(
-                "style",
-                Match.value(model.route._tag).pipe(
-                  Match.when("Introduction", () => "max-width: 76rem; margin: 0 auto;"),
-                  Match.orElse(() => "max-width: 52rem;")
-                )
-              )
-              .children(PageContent(h, model, AppMessageSchema.PressedCopyPage(), parts), Pager(h, model))
-          )
+          }).children(PageContent(h, model, AppMessageSchema.PressedCopyPage(), parts), Pager(h, model))
+        )
       )
   )
 

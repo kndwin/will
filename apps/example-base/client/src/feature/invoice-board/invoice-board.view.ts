@@ -96,11 +96,7 @@ export const view = (def: typeof InvoiceBoardDef) =>
           ...getStackTexts({ log: model.log, limit: 6 }).map((stack) =>
             Section(h.div, { surface: "card", pad: "3" })
               .key(stack.id)
-              .children(
-                Text(h.pre, { size: "1", mono: true })
-                  .attr("style", "margin: 0; overflow-x: auto;")
-                  .children(stack.text)
-              )
+              .children(Text(h.pre, { size: "1", mono: true, scroll: true }).children(stack.text))
           )
         )
       )

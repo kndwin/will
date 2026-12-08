@@ -1,7 +1,7 @@
 import * as Recipe from "@weft/design-system/Recipe"
 import * as Variant from "@weft/design-system/Variant"
 import { TextParts } from "./text.parts.constant.ts"
-import { TextSizeSchema, TextToneSchema, TextWeightSchema } from "./scales.ts"
+import { TextMeasureSchema, TextSizeSchema, TextToneSchema, TextWeightSchema } from "./scales.ts"
 import * as Style from "@weft/design-system/Style"
 import * as Tokens from "./tokens.ts"
 
@@ -35,6 +35,16 @@ export const TextBaseRecipe = Recipe.make(TextParts)({
         whiteSpace: Style.WhiteSpace.NoWrap
       }
     }),
-    caps: Variant.makeFlag({ root: { textTransform: Style.TextTransform.Uppercase } })
+    caps: Variant.makeFlag({ root: { textTransform: Style.TextTransform.Uppercase } }),
+    relaxed: Variant.makeFlag({ root: { lineHeight: Style.LineHeight({ value: 1.65 }) } }),
+    display: Variant.makeFlag({
+      root: { fontSize: Style.Length.Px({ value: 48 }), lineHeight: Style.LineHeight({ value: 1 }) }
+    }),
+    measure: Variant.make(TextMeasureSchema, {
+      narrow: { root: { maxWidth: Style.Length.Px({ value: 608 }) } },
+      wide: { root: { maxWidth: Style.Length.Px({ value: 704 }) } }
+    }),
+    wrap: Variant.makeFlag({ root: { whiteSpace: Style.WhiteSpace.PreWrap } }),
+    scroll: Variant.makeFlag({ root: { overflow: Style.Overflow.Auto } })
   }
 })

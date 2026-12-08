@@ -23,3 +23,14 @@ export const ShowSchema = Schema.Literals(["always", "narrow", "wide"])
 export const TextSizeSchema = Schema.Literals(["1", "2", "3", "4", "5", "6"])
 export const TextToneSchema = Schema.Literals(["default", "muted", "accent", "danger"])
 export const TextWeightSchema = Schema.Literals(["regular", "medium", "semibold"])
+
+export const WaterfallCellToneSchema = Schema.Literals(["ink", "kind", "muted", "green", "rose", "amber", "blue"])
+export const WaterfallBarToneSchema = Schema.Literals(["ink", "queued", "green", "rose", "amber", "blue"])
+
+export const DemoSplitRatioSchema = Schema.Literals(["code", "strip"])
+export const DemoPaneSizeSchema = Schema.Literals(["auto", "tall", "short"])
+export const DemoPanePadSchema = Schema.Literals(["3", "5", "strip"])
+export const DemoFieldWidthSchema = Schema.Literals(["id", "grow", "total", "status", "receipt"])
+
+export const TextMeasureSchema = Schema.Literals(["narrow", "wide"])
+export const ContentColumnWidthSchema = Schema.Literals(["page", "wide"])

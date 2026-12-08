@@ -4,6 +4,7 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- chore: a `weft-components` rule keeps `style` attributes and class names out of `*.view.ts`. The docs and example views are rebuilt on Weft components (`Waterfall`, `Demo…`, `Content…`, `Hero`, new `Text` and `CodeBlock` options), and the demo's CSS is gone from `index.html`.
 - feat: the introduction demo shows its requests as a waterfall: a header row with a time axis, one flat row per command, event and reaction, bars on one shared axis and a mark for now.
 
 - feat!: a projection is a Layer for its event. `InvoicePaidEvent.toLayer((event, sql) => …)` projects one event, and

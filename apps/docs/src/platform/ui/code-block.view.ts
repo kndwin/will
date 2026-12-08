@@ -156,7 +156,7 @@ export const view = CodeBlockDef.view((h, model) => {
         KitScrollArea(h, {
           view: (area) =>
             area.root(h.div.class(c.scroll)).children(
-              area.viewport(h.div).children(area.content(h.div).children(pre)),
+              area.viewport(h.div.class(c.viewport)).children(area.content(h.div).children(pre)),
               area.scrollbar({
                 element: h.div.class(c.scrollbar),
                 thumb: h.div.class(c.thumb),

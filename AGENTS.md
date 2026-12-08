@@ -70,6 +70,8 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
   `InvoiceTotalInvalidError`, not `InvoiceRejected { reason }`. The text a person reads is written where it is matched.
 - A client Command propagates its typed error (`command-errors`): no `Effect.match` or `Effect.catch` in a
   `*.command.ts`. Drop the errors it can't have with `Effect.catchTags`, and use `Command.match` in the update.
+- A view is built from Weft components (`weft-components`): no `style` attribute and no class name in a `*.view.ts`.
+  A look that is missing is a new recipe in `platform/ui`.
 - Tests are written as `// Arrange`, `// Act`, `// Assert`.
 
 ## Before you push

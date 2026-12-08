@@ -62,5 +62,13 @@ export const CodeBlockWebRecipe = Recipe.makeOverride(
       }
     },
     lineNumber: { display: Web.Display.InlineBlock, userSelect: Web.UserSelect.None }
+  },
+  variants: {
+    fill: {
+      true: {
+        root: { boxSizing: Web.BoxSizing.BorderBox },
+        tabs: { overflowX: Style.Overflow.Auto, scrollbarWidth: Web.ScrollbarWidth.None }
+      }
+    }
   }
 })

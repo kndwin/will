@@ -184,6 +184,12 @@ export const CodeBlockBaseRecipe = Recipe.make(CodeBlockParts)({
         }
       },
       { default: "default" }
-    )
+    ),
+    fill: Variant.makeFlag({
+      root: { display: Style.Display.Flex, flexDirection: Style.FlexDirection.Column, height: Style.Length.Fill },
+      tabs: { minWidth: Style.Length.Zero },
+      scroll: { flexGrow: Style.FlexFactor({ value: 1 }), minHeight: Style.Length.Zero },
+      viewport: { height: Style.Length.Fill }
+    })
   }
 })

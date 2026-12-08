@@ -19,7 +19,7 @@ export const commandsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Effect's EventLog lets anything write an event. Will adds one rule in front of it: an event is written because a command ran. Command.make declares the request, with its payload, the events it may write and the errors it may fail with. Command.handler decides."
+          text: "In most event logs anything can write an event. Will puts one rule in front of it: an event is written because a command ran. A Command.Service class declares the request, with its payload, the events it may write and the errors it may fail with. Its handler is a Layer for that class, and it decides."
         },
         { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" }
       ]
@@ -39,7 +39,7 @@ export const commandsPage: typeof PageSchema.Type = {
               "Fail with one of its declared errors, which writes nothing.",
               "Call an outside service. That is a reaction's work."
             ],
-            ["Return one or more of the events it declared.", "Return an event from a group it didn't declare."]
+            ["Return one or more of the events it declared.", "Return an event it didn't declare."]
           ]
         },
         {

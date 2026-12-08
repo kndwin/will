@@ -1,11 +1,15 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
 import {
+  addTableCode,
   callStackCode,
   commandCode,
+  commandHandlerCode,
   eventCode,
   moduleCode,
   projectionCode,
   reactionCode,
+  reactionHandlerCode,
+  runCode,
   statusText
 } from "../../platform/example/example.constant.ts"
 
@@ -20,7 +24,7 @@ export const getStartedPage: typeof PageSchema.Type = {
         { _tag: "Text", text: statusText },
         {
           _tag: "Text",
-          text: "So this page is a walk through the model, not an install guide. It follows one command, PayInvoice, from the call to the last event it causes."
+          text: "This page follows one command, PayInvoice, from the call to the last event it causes. The same module runs in apps/example-base, written three times, with effect/sql, effect-qb and reylo, and in apps/example-warp, where Warp streams its tables to the client."
         }
       ]
     },
@@ -29,7 +33,7 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Start with the events: the facts the module records. They are an EventGroup from effect/eventlog, unchanged. Each has a tag, a payload Schema and a primary key."
+          text: "Start with the events: the facts the module records. Each is made with Event.make and has a tag, a payload Schema and a key."
         },
         { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" }
       ]
@@ -41,7 +45,8 @@ export const getStartedPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "A command is the only way in. It names its payload and the events it may write, and its handler reads the tables, decides, and returns events. It never writes a row itself."
         },
-        { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" }
+        { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" },
+        { _tag: "Code", title: "invoice.command-handler.ts", code: commandHandlerCode, language: "ts" }
       ]
     },
     {
@@ -59,9 +64,10 @@ export const getStartedPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Mark it durable and it runs as a workflow, with its side effects as activities."
+          text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Pipe its handler through SendReceiptReaction.durable and the runtime runs it once per event and retries it on a schedule; the handler stays a plain Effect."
         },
-        { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" }
+        { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
+        { _tag: "Code", title: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" }
       ]
     },
     {
@@ -73,6 +79,21 @@ export const getStartedPage: typeof PageSchema.Type = {
           text: "The module now declares a whole call stack, and every event recorded under it carries the id of the PayInvoice call that began it."
         },
         { _tag: "Code", title: "what PayInvoice causes", code: callStackCode, language: "plain" }
+      ]
+    },
+    {
+      heading: "6. Run it",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Will.layer takes the modules and gives back the Will service. dispatch runs a command in one transaction, then forks the reactions its events set off. The layer fails to build if a module's graph has an event nothing projects or a reaction that loops."
+        },
+        {
+          _tag: "Text",
+          text: "Will keeps its log in three tables of its own: will_commands, will_events and will_reactions. They are a recipe, not an import: will add table copies them into your project in the form your tooling takes, and they are yours afterwards. Pick what creates your tables with --with (effect-sql, effect-qb or reylo) and the database with --database (sqlite or postgres)."
+        },
+        { _tag: "Code", title: "add Will's tables", code: addTableCode, language: "plain" },
+        { _tag: "Code", title: "main.ts", code: runCode, language: "ts" }
       ]
     }
   ]

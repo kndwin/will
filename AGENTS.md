@@ -1,23 +1,53 @@
 # Will
 
-Will is commands, events and reactions for Effect: event sourcing on Effect's EventLog that stays strongly consistent.
+Will is commands, events and reactions for Effect: event sourcing that stays strongly consistent.
 It sits beside Weft, Warp and Reed, which share its tooling, conventions and docs layout.
 
 ## Layout
 
-- `packages/*`: empty for now. Will is a design, and the docs describe the intended API.
+- `packages/core`: `@will/core`. `Event`, `Command`, `Projection`, `Reaction` and `Module` declare a module, and
+  `Will.layer(modules)` runs it on a `SqlClient`, keeping its log in `will_commands`,
+  `will_events` and `will_reactions`. Core ships no migration: those tables are a recipe, copied into a project by
+  `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` (`bin/will.ts`, `src/feature/add`,
+  recipes in `registry/table/<tooling>-<database>`). The examples hold copies, in `src/platform/will/` or
+  `reylo/schema.sql`; after changing a recipe, copy it again with `pnpm exec will add table … --force`, or
+  `pnpm test:tools` fails. The Postgres test runs when `WILL_PG_URL` is set.
+- `apps/example-base`: invoices on Will alone, on SQLite.
+  - `shared`: the events, commands, reaction, errors and HTTP API (a `commands` group and a `queries` group). No
+    migration: each server creates its tables with its own tooling, in `platform/migration/migration.make.ts` (an
+    effect/sql `Migrator`, with effect-qb's `Query.createTable` over the `*.table.ts` in `server-qb`) or, in
+    `server-reylo`, `reylo migrate` over `reylo/schema.sql`. Will's tables come from `will add table` in each.
+  - `server-sql`, `server-qb`, `server-reylo`: the same command handlers, projections and `*.query.ts` reads, written
+    with effect/sql, effect-qb and reylo. `server-sql` also has a todo module, run from its tests.
+  - `client`: the effect-ui client. `WILL_API_URL` picks the server.
+- `apps/example-warp/{server,client}`: the same module with Warp. The server has the `commands` group only; every read
+  is a shape over the table the events project to, never over Will's own tables.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
-- `+reed/`: the rules this repo is checked with.
+- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.command.ts`,
+  `x.command-handler.ts`, `x.projection.ts`, `x.query.ts`, `x.reaction.ts`, `x.reaction-handler.ts` and `x.module.ts`.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 
 ## The model
 
 - A command kicks off events. Every event is tied back to a command.
-- A reaction triggers off an event and returns new events. It is optionally durable (`effect/workflow`).
+- A reaction triggers off an event and returns new events. Durability is not part of the reaction: it
+  goes on the handler's layer, piped through the reaction's own `durable`:
+  `X.toLayer(handle).pipe(X.durable({ retry }))`, where `retry` is the `Schedule` a failed run is retried on. A
+  handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
+- A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event, then goes to
+  `running` and `done` or `failed`. `Will.layer` picks up rows left `pending` or `running` when it is built: it runs
+  them, except a plain reaction left `running`, which it records as failed. So Will's tables must exist first.
+- A command and a reaction are service classes (`Command.Service`, `Reaction.Service`), and a handler is a Layer for
+  one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services). A module
+  lists the classes; `Will.layer` requires every handler, so a missing one is a type error. A handler may use the
+  `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent.
+- Will only touches commands and events. A read is a `*.query.ts` over the tables or a Warp shape, never Will.
+- After changing a `.sql` file or `reylo/schema.sql` in `server-reylo`, run
+  `pnpm --filter @will/example-base-server-reylo generate` (after a schema change, `reylo migrate new <name>` first).
 
 ## Conventions
 
@@ -33,6 +63,10 @@ shows every rule, where it applies and what it finds. The ones you'll hit most:
 - No comments, no ternaries (use `Match` from `effect`), braces on every `if` and `for`.
 - The file kind decides how its functions are named (`function-names`): `get…` in a `*.pure.ts`, `map…To…` in a
   `*.pure.map.ts`, `is…`/`has…` in a `*.pure.predicate.ts`.
+- An error class ends in `Error`, its tag is its name, and it names one cause (`error-names`):
+  `InvoiceTotalInvalidError`, not `InvoiceRejected { reason }`. The text a person reads is written where it is matched.
+- A client Command propagates its typed error (`command-errors`): no `Effect.match` or `Effect.catch` in a
+  `*.command.ts`. Drop the errors it can't have with `Effect.catchTags`, and use `Command.match` in the update.
 - Tests are written as `// Arrange`, `// Act`, `// Assert`.
 
 ## Before you push

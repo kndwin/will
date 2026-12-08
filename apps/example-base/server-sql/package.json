@@ -1,0 +1,28 @@
+{
+  "name": "@will/example-base-server-sql",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The invoices example's server on effect/sql: command handlers, projections and queries written as SQL, plus a todo module whose reactions chain into notifications.",
+  "type": "module",
+  "exports": {
+    "./server": "./src/platform/server/server.make.ts",
+    "./invoice-module": "./src/feature/invoice/invoice.module.ts",
+    "./invoice-command-handler": "./src/feature/invoice/invoice.command-handler.ts",
+    "./invoice-migration": "./src/feature/invoice/invoice.migration.ts"
+  },
+  "scripts": {
+    "dev": "bun src/main.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@effect/sql-sqlite-node": "4.2.0",
+    "@will/core": "workspace:*",
+    "@will/example-base-shared": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "vitest": "5.1.2"
+  }
+}

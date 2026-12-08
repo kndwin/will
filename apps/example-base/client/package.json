@@ -1,0 +1,28 @@
+{
+  "name": "@will/example-base-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The invoices example's effect-ui client, styled with weft: it sends commands to the server and reads the tables and the call stacks back over HTTP.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5190",
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@1b89db4",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@1b89db4",
+    "@weft/design-system": "https://pkg.pr.new/kndwin/weft/@weft/design-system@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "@weft/engine-html-css": "https://pkg.pr.new/kndwin/weft/@weft/engine-html-css@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "@will/core": "workspace:*",
+    "@will/example-base-shared": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "@weft/cli": "https://pkg.pr.new/kndwin/weft/@weft/cli@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "@weft/vite": "https://pkg.pr.new/kndwin/weft/@weft/vite@01280730894a449e8c2a3d72eb826c47c4503f6a",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

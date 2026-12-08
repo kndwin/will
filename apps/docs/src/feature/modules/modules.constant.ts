@@ -54,9 +54,34 @@ export const modulesPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "Module.make collects a module's events, commands, projections and reactions under one name. It is the unit an app composes, and because everything in it is declared, it is also where the module's call stacks can be read from."
+          text: "Module.make collects a module's commands, projections and reactions under one name; the events come with them. It lists declarations, not handlers: each handler is a Layer provided to Will.layer, and leaving one out is a type error. It is the unit an app composes, and because everything in it is declared, it is also where the module's call stacks can be read from."
         },
         { _tag: "Code", title: "invoice.module.ts", code: moduleCode, language: "ts" }
+      ]
+    },
+    {
+      heading: "Reads are not Will's",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "Will only touches commands and events. It never serves a read. Because the tables are always level with the log, a read is whatever reads a table best: a query file next to the module, or a Warp shape that streams the table to the client."
+        },
+        {
+          _tag: "Table",
+          columns: ["Read", "Where", "Example"],
+          rows: [
+            [
+              "A query",
+              "invoice.query.ts: an Effect that selects from the tables and writes nothing.",
+              "apps/example-base"
+            ],
+            ["A shape", "invoice.shape.ts: Warp streams the projected table's rows to the client.", "apps/example-warp"]
+          ]
+        },
+        {
+          _tag: "Text",
+          text: "How the SQL is written is also not Will's concern. A command handler, a projection and a query are Effects that use the SqlClient, so they can be raw effect/sql, an effect-qb plan or a reylo query. apps/example-base has one server for each, and they behave the same."
+        }
       ]
     }
   ]

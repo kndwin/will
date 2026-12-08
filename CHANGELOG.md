@@ -4,5 +4,21 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat: `@will/core`, with `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`, and `Will.layer`, which runs a command, its events and their projections in one transaction and records every call stack
+- feat: `apps/example-base`, invoices on Will with three servers that write the same module with effect/sql, effect-qb and reylo, and an effect-ui client
+- feat: `apps/example-warp`, the same module where the server only takes commands and every read is a Warp shape over the projected table, not over Will's own tables
+- feat: reads stay outside Will: each base server has a `*.query.ts` over the tables, and the HTTP API is split into a `commands` and a `queries` group
+- feat: a projection's handler may use the `SqlClient` from context, so it can be written with a query builder
+- feat: a todo module in `apps/example-base/server-sql`, where completing the last todo closes its list and notifies everyone on it: a chain of reactions, where the durable ones end in a sent or a failed event
+- feat: a `command-errors` Reed rule: a client Command propagates its typed error, names the ones it drops with `Effect.catchTags`, and is matched where it is issued
+- feat: a command and a reaction are service classes (`Command.Service`, `Reaction.Service`) and a handler is a Layer for one, so a module lists declarations only and a missing handler is a type error on `Will.layer`; `CommandHandler` and `ReactionHandler` are gone
+- feat: durability is a pipe on the reaction's handler layer, not a field on the reaction: `SendReceiptReaction.toLayer(handle).pipe(SendReceiptReaction.durable({ retry }))`, where `retry` is the `Schedule` a failed run is retried on
+- feat: an `error-names` Reed rule: every error class ends in `Error`, has its name as its tag and names one cause, so `InvoiceRejected { reason }` became `InvoiceCustomerMissingError`, `InvoiceTotalInvalidError` and `InvoiceAlreadyExistsError`
+- feat: `will add table --with effect-sql|effect-qb|reylo --database sqlite|postgres` copies the recipe for Will's own tables into your project; `@will/core` no longer exports a migration
+- feat: a durable reaction's handler is a plain Effect: the runtime wraps it, so handlers no longer use `Activity`
+- feat: each base server creates its tables with its own tooling: an effect/sql `Migrator`, effect-qb's `Query.createTable`, and reylo migrations
+- feat: a `will-files` Reed rule with a file kind for each piece of a module, and `table-files` for effect-qb tables
 - docs: a logo, a README and a docs site laid out like Weft's, Warp's and Reed's, introducing commands, events, projections, reactions, modules and call stacks
 - build: the tooling Weft, Warp and Reed share: Reed rules, oxlint, oxfmt, CI, the docs deploy and Renovate
+- feat: reactions survive a restart: a reaction's row is written as `pending` in its event's transaction, and `Will.layer` picks up every row left `pending` or `running` when it is built
+- feat: the invoice example's receipt fails one time in five and records it as a `ReceiptFailed` event

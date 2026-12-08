@@ -4,31 +4,32 @@ import { eventCode } from "../../platform/example/example.constant.ts"
 const envelope = `{
   "id": "evt_01J9…",
   "tag": "InvoicePaid",
-  "primaryKey": "inv_42",
+  "key": "inv_42",
   "payload": { "invoiceId": "inv_42", "amount": 1200 },
 
-  // added by Will
+  // where it came from
   "commandId": "cmd_01J9…",
-  "causedBy": { "command": "PayInvoice" }
+  "reactionId": null,
+  "createdAt": 1764768000000
 }`
 
 export const eventsPage: typeof PageSchema.Type = {
   title: "Events",
   summary:
-    "An event is a fact: something that happened, named in the past tense. Will uses Effect's events as they are and adds where each one came from.",
+    "An event is a fact: something that happened, named in the past tense. Each one is declared on its own, and the log records where it came from.",
   sections: [
     {
-      heading: "Effect's events, unchanged",
+      heading: "One value per event",
       blocks: [
         {
           _tag: "Text",
-          text: "Will doesn't define its own event type. An event is an Event from effect/eventlog, collected in an EventGroup: a tag, a payload Schema and a primary key. Anything that already understands an EventGroup understands a Will module's events."
+          text: "Event.make declares one event: a tag, a payload Schema and a key, the id of the thing the event is about. Each event is its own value, so a command and a reaction name exactly the events they may write, and a handler writes one with its make."
         },
         { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" }
       ]
     },
     {
-      heading: "What Will adds",
+      heading: "The rules",
       blocks: [
         {
           _tag: "Table",

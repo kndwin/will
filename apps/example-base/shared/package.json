@@ -1,0 +1,27 @@
+{
+  "name": "@will/example-base-shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "What the invoices example's three servers and its clients share: the events, the commands, the reaction, and the HTTP API.",
+  "type": "module",
+  "exports": {
+    "./app-http-api": "./src/platform/api/app.http-api.ts",
+    "./commands-api": "./src/platform/api/commands-api.make.ts",
+    "./queries-api": "./src/platform/api/queries-api.make.ts",
+    "./invoice-schema": "./src/feature/invoice/invoice.schema.ts",
+    "./invoice-event": "./src/feature/invoice/invoice.event.ts",
+    "./invoice-command": "./src/feature/invoice/invoice.command.ts",
+    "./invoice-reaction": "./src/feature/invoice/invoice.reaction.ts",
+    "./invoice-reaction-handler": "./src/feature/invoice/invoice.reaction-handler.ts"
+  },
+  "scripts": {
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@will/core": "workspace:*",
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

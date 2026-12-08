@@ -8,6 +8,7 @@ import { EventsPage } from "../../feature/events/events.view.ts"
 import { GetStartedPage } from "../../feature/get-started/get-started.view.ts"
 import { GlossaryPage } from "../../feature/glossary/glossary.view.ts"
 import { IntroductionPage } from "../../feature/introduction/introduction.view.ts"
+import type { InvoiceDemo } from "../../feature/introduction/invoice-demo.component.ts"
 import { ModulesPage } from "../../feature/modules/modules.view.ts"
 import { ProjectionsPage } from "../../feature/projections/projections.view.ts"
 import { ReactionsPage } from "../../feature/reactions/reactions.view.ts"
@@ -173,22 +174,30 @@ const PageBar = <Msg>(h: Html.H<Msg>, model: typeof AppModelSchema.Type, page: P
     )
   )
 
-const PageContent = <Msg>(h: Html.H<Msg>, model: typeof AppModelSchema.Type, onCopy: Msg) =>
+interface Parts {
+  readonly InvoiceDemo: typeof InvoiceDemo
+}
+
+const PageContent = <Msg>(h: Html.H<Msg>, model: typeof AppModelSchema.Type, onCopy: Msg, parts: Parts) =>
   Match.value(getPage(model)).pipe(
-    Match.when({ tag: "Introduction" }, () => Body(h, model)),
-    Match.when(undefined, () => Body(h, model)),
-    Match.orElse((page) => VStack(h.div, { gap: "2" }).children(PageBar(h, model, page, onCopy), Body(h, model)))
+    Match.when({ tag: "Introduction" }, () => Body(h, model, parts)),
+    Match.when(undefined, () => Body(h, model, parts)),
+    Match.orElse((page) => VStack(h.div, { gap: "2" }).children(PageBar(h, model, page, onCopy), Body(h, model, parts)))
   )
 
-const Body = <Msg>(h: Html.H<Msg>, model: typeof AppModelSchema.Type) => {
+const Body = <Msg>(h: Html.H<Msg>, model: typeof AppModelSchema.Type, parts: Parts) => {
   const search = model.route.search
   return Match.value(model.route).pipe(
     Match.tagsExhaustive({
       Introduction: () =>
-        IntroductionPage(h, {
-          getStarted: AppRoute.print(AppRoute.GetStarted({ search })),
-          callStacks: AppRoute.print(AppRoute.CallStacks({ search }))
-        }),
+        IntroductionPage(
+          h,
+          {
+            getStarted: AppRoute.print(AppRoute.GetStarted({ search })),
+            callStacks: AppRoute.print(AppRoute.CallStacks({ search }))
+          },
+          parts.InvoiceDemo(h, { key: "invoice-demo", props: {} })
+        ),
       GetStarted: () => GetStartedPage(h),
       Commands: () => CommandsPage(h),
       Events: () => EventsPage(h),
@@ -208,7 +217,7 @@ const Body = <Msg>(h: Html.H<Msg>, model: typeof AppModelSchema.Type) => {
   )
 }
 
-export const view = (def: typeof AppDef) =>
+export const view = (def: typeof AppDef, parts: Parts) =>
   def.view((h, model) =>
     Layout(h.div)
       .attr("data-theme", "brand")
@@ -231,11 +240,11 @@ export const view = (def: typeof AppDef) =>
               .attr(
                 "style",
                 Match.value(model.route._tag).pipe(
-                  Match.when("Introduction", () => "max-width: 56rem; margin: 0 auto;"),
+                  Match.when("Introduction", () => "max-width: 76rem; margin: 0 auto;"),
                   Match.orElse(() => "max-width: 52rem;")
                 )
               )
-              .children(PageContent(h, model, AppMessageSchema.PressedCopyPage()), Pager(h, model))
+              .children(PageContent(h, model, AppMessageSchema.PressedCopyPage(), parts), Pager(h, model))
           )
       )
   )

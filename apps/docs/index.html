@@ -19,6 +19,69 @@
     <meta property="og:image" content="https://will.kndwin.dev/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
+      @keyframes will-flash {
+        from {
+          background: color-mix(in srgb, var(--amber-9) 28%, transparent);
+        }
+        to {
+          background: transparent;
+        }
+      }
+      [data-flash] {
+        animation: will-flash 1.4s ease-out;
+      }
+      .will-demo-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+      .will-demo-pane {
+        height: 520px;
+      }
+      .will-demo-code {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+      }
+      .will-demo-code > :first-child > :first-child {
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .will-demo-code > :nth-child(2) {
+        flex: 1;
+        min-height: 0;
+      }
+      .will-demo-code > :nth-child(2) > :first-child {
+        height: 100%;
+      }
+      .will-demo-board {
+        border-left: 1px solid var(--gray-5);
+      }
+      .will-demo-strip {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+      .will-demo-strip > * + * {
+        border-left: 1px solid var(--gray-5);
+      }
+      .will-demo-points {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px;
+      }
+      @media (max-width: 860px) {
+        .will-demo-top,
+        .will-demo-strip,
+        .will-demo-points {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .will-demo-board,
+        .will-demo-strip > * + * {
+          border-left: none;
+          border-top: 1px solid var(--gray-5);
+        }
+      }
       @media (max-width: 860px) {
         html[data-menu="open"] {
           overflow: hidden;

@@ -1,14 +1,15 @@
 import type { Html } from "@effect/ui/html"
-import { ContentBlock } from "../../platform/content/content.view.ts"
+import type * as View from "@effect/ui/View"
 import { Logo } from "../../platform/logo/logo.view.ts"
 import { ButtonLink } from "../../platform/ui/button.ts"
 import { HStack, VStack } from "../../platform/ui/stack.ts"
 import { Text } from "../../platform/ui/text.ts"
-import { introductionCode, introductionStack } from "./introduction.constant.ts"
+import { introductionPoints } from "./introduction.constant.ts"
 
 export const IntroductionPage = <Msg>(
   h: Html.H<Msg>,
-  links: { readonly getStarted: string; readonly callStacks: string }
+  links: { readonly getStarted: string; readonly callStacks: string },
+  demo: View.Input<Msg, never>
 ) =>
   VStack(h.article, { gap: "8" }).children(
     VStack(h.header, { gap: "4", align: "center" })
@@ -29,6 +30,15 @@ export const IntroductionPage = <Msg>(
           ButtonLink(h.a.attr("href", links.callStacks), { tone: "neutral" }).children("Why it suits agents")
         )
       ),
-    ContentBlock(h, "introduction-stack", introductionStack),
-    ContentBlock(h, "introduction-code", introductionCode)
+    demo,
+    h.div.class("will-demo-points").children(
+      ...introductionPoints.map((point) =>
+        VStack(h.div, { gap: "2" })
+          .key(point.title)
+          .children(
+            Text(h.h2, { size: "3", weight: "semibold" }).children(point.title),
+            Text(h.p, { size: "2", tone: "muted" }).attr("style", "line-height: 1.6;").children(point.text)
+          )
+      )
+    )
   )

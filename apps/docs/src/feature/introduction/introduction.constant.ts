@@ -29,3 +29,18 @@ export const introductionPage: typeof PageSchema.Type = {
   summary: "Commands, events and reactions for Effect: event sourcing that stays strongly consistent.",
   sections: [{ heading: "How it fits", blocks: [introductionStack, introductionCode] }]
 }
+
+export const introductionPoints = [
+  {
+    title: "One transaction",
+    text: "The command row, its events and the table rows they project to commit together, so a read is never behind the log."
+  },
+  {
+    title: "Every event has a command",
+    text: "The log reads as a call stack: what was asked, what it wrote and what that set off."
+  },
+  {
+    title: "Reactions run after the commit",
+    text: "A reaction returns new events. Make its handler durable and a failed run is retried, and picked up again after a restart."
+  }
+]

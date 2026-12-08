@@ -4,8 +4,9 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
-- feat: the docs' introduction has a demo you can press: pay an invoice, pay it twice, or stop the mailer, and watch the
-  call stack and the table change.
+- feat: the docs' introduction has a demo you can press: pay an invoice, pay it twice, or make the mailer bounce or go
+  down, and watch the call stack and the table change. The docs' invoice example now chains reactions: a receipt is
+  sent or fails, and each outcome sets off a further reaction.
 - feat: `@will/core`, with `Event`, `Command`, `CommandHandler`, `Projection`, `Reaction`, `ReactionHandler` and `Module`, and `Will.layer`, which runs a command, its events and their projections in one transaction and records every call stack
 - feat: `apps/example-base`, invoices on Will with three servers that write the same module with effect/sql, effect-qb and reylo, and an effect-ui client
 - feat: `apps/example-warp`, the same module where the server only takes commands and every read is a Warp shape over the projected table, not over Will's own tables

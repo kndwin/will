@@ -14,6 +14,21 @@ export const InvoicePaidEvent = Event.make("InvoicePaid", {
 export const ReceiptSentEvent = Event.make("ReceiptSent", {
   payload: { invoiceId: Schema.String },
   key: (payload) => payload.invoiceId
+})
+
+export const ReceiptFailedEvent = Event.make("ReceiptFailed", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
+})
+
+export const InvoiceClosedEvent = Event.make("InvoiceClosed", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
+})
+
+export const InvoiceFlaggedEvent = Event.make("InvoiceFlagged", {
+  payload: { invoiceId: Schema.String },
+  key: (payload) => payload.invoiceId
 })`
 
 export const commandCode = `import * as Command from "@will/core/command"
@@ -62,42 +77,86 @@ export const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) 
 )`
 
 export const projectionCode = `import * as Projection from "@will/core/projection"
-import { InvoiceIssuedEvent, InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
+import {
+  InvoiceClosedEvent,
+  InvoiceFlaggedEvent,
+  InvoiceIssuedEvent,
+  InvoicePaidEvent,
+  ReceiptFailedEvent,
+  ReceiptSentEvent
+} from "./invoice.event.ts"
 
-export const InvoiceProjection = Projection.make([InvoiceIssuedEvent, InvoicePaidEvent], (sql) => ({
+export const InvoiceProjection = Projection.make(
+  [InvoiceIssuedEvent, InvoicePaidEvent, InvoiceClosedEvent, InvoiceFlaggedEvent],
+  (sql) => ({
 
-  InvoiceIssued: ({ payload }) => sql\`
-    INSERT INTO invoices (id, customer, total, status, receipt)
-    VALUES (\${payload.invoiceId}, \${payload.customer}, \${payload.total}, 'open', 'none')
-  \`,
+    InvoiceIssued: ({ payload }) => sql\`
+      INSERT INTO invoices (id, customer, total, status, receipt)
+      VALUES (\${payload.invoiceId}, \${payload.customer}, \${payload.total}, 'open', 'none')
+    \`,
 
-  InvoicePaid: ({ payload }) => sql\`
-    UPDATE invoices SET status = 'paid' WHERE id = \${payload.invoiceId}
-  \`
-}))
+    InvoicePaid: ({ payload }) => sql\`
+      UPDATE invoices SET status = 'paid' WHERE id = \${payload.invoiceId}
+    \`,
 
-export const ReceiptProjection = Projection.make([ReceiptSentEvent], (sql) => ({
+    InvoiceClosed: ({ payload }) => sql\`
+      UPDATE invoices SET status = 'closed' WHERE id = \${payload.invoiceId}
+    \`,
+
+    InvoiceFlagged: ({ payload }) => sql\`
+      UPDATE invoices SET status = 'flagged' WHERE id = \${payload.invoiceId}
+    \`
+  })
+)
+
+export const ReceiptProjection = Projection.make([ReceiptSentEvent, ReceiptFailedEvent], (sql) => ({
 
   ReceiptSent: ({ payload }) => sql\`
     UPDATE invoices SET receipt = 'sent' WHERE id = \${payload.invoiceId}
+  \`,
+
+  ReceiptFailed: ({ payload }) => sql\`
+    UPDATE invoices SET receipt = 'failed' WHERE id = \${payload.invoiceId}
   \`
 }))`
 
 export const reactionCode = `import * as Reaction from "@will/core/reaction"
-import { InvoicePaidEvent, ReceiptSentEvent } from "./invoice.event.ts"
+import {
+  InvoiceClosedEvent,
+  InvoiceFlaggedEvent,
+  InvoicePaidEvent,
+  ReceiptFailedEvent,
+  ReceiptSentEvent
+} from "./invoice.event.ts"
 
 export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()("SendReceipt", {
 
   // the event it runs after
   on: InvoicePaidEvent,
 
-  // the only events it may return
-  events: [ReceiptSentEvent]
+  // the only events it may return: one for each way it can end
+  events: [ReceiptSentEvent, ReceiptFailedEvent]
+}) {}
+
+// a reaction's events set off the next reactions
+export class CloseInvoiceReaction extends Reaction.Service<CloseInvoiceReaction>()("CloseInvoice", {
+  on: ReceiptSentEvent,
+  events: [InvoiceClosedEvent]
+}) {}
+
+export class FlagInvoiceReaction extends Reaction.Service<FlagInvoiceReaction>()("FlagInvoice", {
+  on: ReceiptFailedEvent,
+  events: [InvoiceFlaggedEvent]
 }) {}`
 
 export const reactionHandlerCode = `import { Effect, Schedule } from "effect"
-import { ReceiptSentEvent } from "./invoice.event.ts"
-import { SendReceiptReaction } from "./invoice.reaction.ts"
+import {
+  InvoiceClosedEvent,
+  InvoiceFlaggedEvent,
+  ReceiptFailedEvent,
+  ReceiptSentEvent
+} from "./invoice.event.ts"
+import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.ts"
 import { Mailer } from "./mailer.service.ts"
 
 export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(
@@ -109,8 +168,16 @@ export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(
     // cause is the InvoicePaid event that set this off
     return ({ cause }) =>
       Effect.gen(function* () {
-        yield* mailer.sendReceipt(cause.payload.invoiceId)
-        return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
+        const invoiceId = cause.payload.invoiceId
+
+        // if the mailer is down this fails, and the run is retried
+        const delivered = yield* mailer.sendReceipt(invoiceId)
+
+        // a receipt that bounced is an outcome, so it is an event too
+        if (!delivered) {
+          return [ReceiptFailedEvent.make({ invoiceId })]
+        }
+        return [ReceiptSentEvent.make({ invoiceId })]
       })
   })
 ).pipe(
@@ -119,18 +186,26 @@ export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(
   SendReceiptReaction.durable({
     retry: Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 3 }))
   })
+)
+
+export const CloseInvoiceReactionHandler = CloseInvoiceReaction.toLayer(({ cause }) =>
+  Effect.succeed([InvoiceClosedEvent.make({ invoiceId: cause.payload.invoiceId })])
+)
+
+export const FlagInvoiceReactionHandler = FlagInvoiceReaction.toLayer(({ cause }) =>
+  Effect.succeed([InvoiceFlaggedEvent.make({ invoiceId: cause.payload.invoiceId })])
 )`
 
 export const moduleCode = `import * as Module from "@will/core/module"
 import { PayInvoiceCommand } from "./invoice.command.ts"
 import { InvoiceProjection, ReceiptProjection } from "./invoice.projection.ts"
-import { SendReceiptReaction } from "./invoice.reaction.ts"
+import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.ts"
 
 // declarations only: the handlers are provided as layers where it runs
 export const InvoiceModule = Module.make("invoice", {
   commands: [PayInvoiceCommand],
   projections: [InvoiceProjection, ReceiptProjection],
-  reactions: [SendReceiptReaction]
+  reactions: [SendReceiptReaction, CloseInvoiceReaction, FlagInvoiceReaction]
 })`
 
 export const runCode = `import { Will } from "@will/core/will"
@@ -138,12 +213,21 @@ import { Effect, Layer } from "effect"
 import { PayInvoiceCommandHandler } from "./invoice.command-handler.ts"
 import { PayInvoiceCommand } from "./invoice.command.ts"
 import { InvoiceModule } from "./invoice.module.ts"
-import { SendReceiptReactionHandler } from "./invoice.reaction-handler.ts"
+import {
+  CloseInvoiceReactionHandler,
+  FlagInvoiceReactionHandler,
+  SendReceiptReactionHandler
+} from "./invoice.reaction-handler.ts"
 
 // a handler left out is a type error here
 // still needs a SqlClient, and a WorkflowEngine for the durable reaction
 export const WillLive = Will.layer([InvoiceModule]).pipe(
-  Layer.provide([PayInvoiceCommandHandler, SendReceiptReactionHandler])
+  Layer.provide([
+    PayInvoiceCommandHandler,
+    SendReceiptReactionHandler,
+    CloseInvoiceReactionHandler,
+    FlagInvoiceReactionHandler
+  ])
 )
 
 export const pay = Effect.gen(function* () {
@@ -153,10 +237,15 @@ export const pay = Effect.gen(function* () {
   yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_1" })
 })`
 
-export const callStackCode = `PayInvoice                       command
-└─ InvoicePaid                   event     → invoices
-   └─ SendReceipt                reaction
-      └─ ReceiptSent             event     → invoices`
+export const callStackCode = `PayInvoice                          command
+└─ InvoicePaid                      event     → invoices
+   └─ SendReceipt                   reaction
+      ├─ ReceiptSent                event     → invoices
+      │  └─ CloseInvoice            reaction
+      │     └─ InvoiceClosed        event     → invoices
+      └─ ReceiptFailed              event     → invoices
+         └─ FlagInvoice             reaction
+            └─ InvoiceFlagged       event     → invoices`
 
 export const statusText =
   "Will is early. @will/core is in the repository and runs the two example apps, but it is not published yet and its API can still change. Events are Will's own: a tag, a payload and a key."

@@ -9,7 +9,7 @@ const after = `invoice/
   invoice.event.ts         InvoiceIssued, InvoicePaid
   invoice.command.ts       PayInvoice: check, return InvoicePaid
   invoice.projection.ts    InvoicePaid → invoices
-  invoice.reaction.ts      InvoicePaid → SendReceipt → ReceiptSent
+  invoice.reaction.ts      InvoicePaid → SendReceipt → ReceiptSent or ReceiptFailed
   invoice.module.ts        the four, put together`
 
 export const modulesPage: typeof PageSchema.Type = {

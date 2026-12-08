@@ -40,7 +40,7 @@ export const introductionPoints = [
     text: "The log reads as a call stack: what was asked, what it wrote and what that set off."
   },
   {
-    title: "Reactions run after the commit",
-    text: "A reaction returns new events. Make its handler durable and a failed run is retried, and picked up again after a restart."
+    title: "Reactions chain",
+    text: "A reaction runs after the commit and returns events, for failure as well as success, and each can set off the next. Make its handler durable and a failed run is retried, and picked up again after a restart."
   }
 ]

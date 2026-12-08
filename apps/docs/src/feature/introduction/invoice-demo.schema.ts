@@ -5,13 +5,19 @@ export const InvoiceSchema = Schema.Struct({
   id: Schema.String,
   customer: Schema.String,
   total: Schema.Number,
-  status: Schema.Literals(["open", "paid"]),
-  receipt: Schema.Literals(["none", "sent"])
+  status: Schema.Literals(["open", "paid", "closed", "flagged"]),
+  receipt: Schema.Literals(["none", "sent", "failed"])
 })
 
 export const ReactionStatusSchema = Schema.Literals(["pending", "running", "done", "failed"])
 
-export const ReactionSchema = Schema.Struct({ status: ReactionStatusSchema, attempt: Schema.Number })
+export const ReactionSchema = Schema.Struct({
+  status: ReactionStatusSchema,
+  attempt: Schema.Number,
+  outcome: Schema.NullOr(Schema.Literals(["sent", "failed"]))
+})
+
+export const MailerSchema = Schema.Literals(["delivers", "bounces", "down"])
 
 export const CommandTagSchema = Schema.Literals(["IssueInvoice", "PayInvoice"])
 
@@ -20,14 +26,15 @@ export const CallStackSchema = Schema.Struct({
   command: CommandTagSchema,
   invoiceId: Schema.String,
   rejected: Schema.Boolean,
-  reaction: Schema.NullOr(ReactionSchema)
+  reaction: Schema.NullOr(ReactionSchema),
+  follow: Schema.NullOr(ReactionStatusSchema)
 })
 
 export const DemoStateSchema = Schema.Struct({
   invoices: Schema.Array(InvoiceSchema),
   stacks: Schema.Array(CallStackSchema),
   seq: Schema.Number,
-  mailer: Schema.Boolean,
+  mailer: MailerSchema,
   touched: Schema.NullOr(Schema.String),
   rev: Schema.Number
 })
@@ -45,7 +52,7 @@ export const InvoiceDemoModelSchema = Schema.Struct({
 export const InvoiceDemoMessageSchema = UiSchema.TaggedEnum({
   PressedIssue: {},
   PressedPay: { invoiceId: Schema.String },
-  PressedMailer: {},
+  PressedMailer: { mailer: MailerSchema },
   PressedPlay: {},
   Ticked: {}
 })

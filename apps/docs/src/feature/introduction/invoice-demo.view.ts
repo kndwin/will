@@ -7,7 +7,13 @@ import { Text } from "../../platform/ui/text.ts"
 import * as Tokens from "../../platform/ui/tokens.ts"
 import type { InvoiceDemoDef } from "./invoice-demo.component.ts"
 import { invoiceDemoAttempts, invoiceDemoFiles } from "./invoice-demo.constant.ts"
-import type { CallStackSchema, InvoiceSchema, ReactionSchema } from "./invoice-demo.schema.ts"
+import type {
+  CallStackSchema,
+  InvoiceSchema,
+  MailerSchema,
+  ReactionSchema,
+  ReactionStatusSchema
+} from "./invoice-demo.schema.ts"
 import { InvoiceDemoMessageSchema } from "./invoice-demo.schema.ts"
 
 const flag = (on: boolean) =>
@@ -31,9 +37,29 @@ const label = `font-family: var(--font-mono); font-size: 11px; letter-spacing: 0
 const statusText = (invoice: typeof InvoiceSchema.Type) =>
   Match.value(invoice).pipe(
     Match.when({ status: "open" }, () => "Open"),
+    Match.when({ status: "closed" }, () => "Closed · receipt sent"),
+    Match.when({ status: "flagged" }, () => "Flagged · receipt bounced"),
     Match.when({ receipt: "sent" }, () => "Paid · receipt sent"),
+    Match.when({ receipt: "failed" }, () => "Paid · receipt bounced"),
     Match.orElse(() => "Paid")
   )
+
+const followText = (status: typeof ReactionStatusSchema.Type) =>
+  Match.value(status).pipe(
+    Match.when("done", () => "done"),
+    Match.when("running", () => "running"),
+    Match.orElse(() => "pending")
+  )
+
+const statusColor = (status: typeof ReactionStatusSchema.Type) =>
+  Match.value(status).pipe(
+    Match.when("pending", () => muted),
+    Match.when("running", () => Tokens.Amber({ value: 11 })),
+    Match.when("done", () => Tokens.Blue({ value: 11 })),
+    Match.orElse(() => Tokens.Rose({ value: 11 }))
+  )
+
+const mailers: ReadonlyArray<typeof MailerSchema.Type> = ["delivers", "bounces", "down"]
 
 const reactionText = (reaction: typeof ReactionSchema.Type) =>
   Match.value(reaction.status).pipe(
@@ -41,14 +67,6 @@ const reactionText = (reaction: typeof ReactionSchema.Type) =>
     Match.when("running", () => `running · attempt ${reaction.attempt}`),
     Match.when("done", () => "done"),
     Match.orElse(() => `failed after ${invoiceDemoAttempts} attempts`)
-  )
-
-const reactionColor = (reaction: typeof ReactionSchema.Type) =>
-  Match.value(reaction.status).pipe(
-    Match.when("pending", () => muted),
-    Match.when("running", () => Tokens.Amber({ value: 11 })),
-    Match.when("done", () => Tokens.Blue({ value: 11 })),
-    Match.orElse(() => Tokens.Rose({ value: 11 }))
   )
 
 const commandEvent = (stack: typeof CallStackSchema.Type) =>
@@ -167,6 +185,10 @@ export const view = (def: typeof InvoiceDemoDef) =>
 
     const green = Tokens.Green({ value: 11 })
 
+    const rose = Tokens.Rose({ value: 11 })
+
+    const ink = Tokens.Gray({ value: 12 })
+
     const CallStack = (stack: typeof CallStackSchema.Type) =>
       VStack(h.li, { gap: "0" })
         .key(`stack-${stack.seq}`)
@@ -183,9 +205,42 @@ export const view = (def: typeof InvoiceDemoDef) =>
           ...Match.value(stack.reaction).pipe(
             Match.when(null, () => []),
             Match.orElse((reaction) => [
-              StackLine(2, "SendReceipt", Tokens.Gray({ value: 12 }), reactionText(reaction), reactionColor(reaction)),
-              ...Match.value(reaction.status).pipe(
-                Match.when("done", () => [StackLine(3, "ReceiptSent", green, "event → invoices", muted)]),
+              StackLine(
+                2,
+                "SendReceipt",
+                Tokens.Gray({ value: 12 }),
+                reactionText(reaction),
+                statusColor(reaction.status)
+              ),
+              ...Match.value(reaction.outcome).pipe(
+                Match.when("sent", () => [
+                  StackLine(3, "ReceiptSent", green, "event → invoices", muted),
+                  StackLine(
+                    4,
+                    "CloseInvoice",
+                    ink,
+                    followText(stack.follow ?? "pending"),
+                    statusColor(stack.follow ?? "pending")
+                  ),
+                  ...Match.value(stack.follow).pipe(
+                    Match.when("done", () => [StackLine(5, "InvoiceClosed", green, "event → invoices", muted)]),
+                    Match.orElse(() => [])
+                  )
+                ]),
+                Match.when("failed", () => [
+                  StackLine(3, "ReceiptFailed", rose, "event → invoices", muted),
+                  StackLine(
+                    4,
+                    "FlagInvoice",
+                    ink,
+                    followText(stack.follow ?? "pending"),
+                    statusColor(stack.follow ?? "pending")
+                  ),
+                  ...Match.value(stack.follow).pipe(
+                    Match.when("done", () => [StackLine(5, "InvoiceFlagged", rose, "event → invoices", muted)]),
+                    Match.orElse(() => [])
+                  )
+                ]),
                 Match.orElse(() => [])
               )
             ])
@@ -203,13 +258,13 @@ export const view = (def: typeof InvoiceDemoDef) =>
             .attr("style", "flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;")
             .children(invoice.customer),
           h.span.attr("style", "width: 5ch; text-align: right;").children(String(invoice.total)),
-          h.span.attr("style", "width: 5ch;").children(invoice.status),
-          h.span.attr("style", "width: 5ch;").children(invoice.receipt)
+          h.span.attr("style", "width: 7ch;").children(invoice.status),
+          h.span.attr("style", "width: 6ch;").children(invoice.receipt)
         )
 
     const Strip = (title: string, detail: string, body: View.Input<typeof InvoiceDemoMessageSchema.Type, never>) =>
       VStack(h.div, { gap: "2" })
-        .attr("style", "padding: 14px 20px; min-width: 0; height: 300px; box-sizing: border-box;")
+        .attr("style", "padding: 14px 20px; min-width: 0; height: 380px; box-sizing: border-box;")
         .children(
           HStack(h.div, { gap: "2", align: "baseline", justify: "between" }).children(
             h.span.attr("style", label).children(title),
@@ -221,19 +276,19 @@ export const view = (def: typeof InvoiceDemoDef) =>
     return VStack(h.section, { gap: "4" }).children(
       HStack(h.div, { justify: "between", align: "center", gap: "3", wrap: true }).children(
         Text(h.p, { size: "2", tone: "muted" }).children(
-          "Pay an invoice, pay it twice, or stop the mailer and watch the reaction retry."
+          "Pay an invoice, pay it twice, or make the mailer bounce or go down, and watch what follows."
         ),
-        HStack(h.div, { gap: "2" }).children(
-          Button(h, {
-            size: "1",
-            tone: "neutral",
-            pressed: !model.mailer,
-            onPress: InvoiceDemoMessageSchema.PressedMailer(),
-            children: Match.value(model.mailer).pipe(
-              Match.when(true, () => "Mailer: up"),
-              Match.orElse(() => "Mailer: down")
-            )
-          }),
+        HStack(h.div, { gap: "2", align: "center" }).children(
+          h.span.attr("style", label).children("Mailer"),
+          ...mailers.map((mailer) =>
+            Button(h, {
+              size: "1",
+              tone: "neutral",
+              pressed: model.mailer === mailer,
+              onPress: InvoiceDemoMessageSchema.PressedMailer({ mailer }),
+              children: mailer
+            })
+          ),
           Button(h, {
             size: "1",
             tone: "neutral",

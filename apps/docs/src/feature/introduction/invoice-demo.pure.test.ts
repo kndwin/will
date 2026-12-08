@@ -4,11 +4,11 @@ import { getAdvancedState, getDispatchedState, getScriptedCommand, getTickedStat
 const invoiceDemoState = {
   invoices: [
     { id: "inv_1", customer: "Acme", total: 120, status: "open" as const, receipt: "none" as const },
-    { id: "inv_2", customer: "Globex", total: 80, status: "paid" as const, receipt: "sent" as const }
+    { id: "inv_2", customer: "Globex", total: 80, status: "closed" as const, receipt: "sent" as const }
   ],
   stacks: [],
   seq: 1,
-  mailer: true,
+  mailer: "delivers" as const,
   touched: null,
   rev: 0
 }
@@ -34,7 +34,8 @@ describe("getDispatchedState", () => {
       command: "IssueInvoice",
       invoiceId: "inv_3",
       rejected: false,
-      reaction: null
+      reaction: null,
+      follow: null
     })
   })
 
@@ -45,7 +46,7 @@ describe("getDispatchedState", () => {
     const state = getDispatchedState({ state: invoiceDemoState, command })
     // Assert
     assert.strictEqual(state.invoices[0]?.status, "paid")
-    assert.deepStrictEqual(state.stacks[0]?.reaction, { status: "pending", attempt: 0 })
+    assert.deepStrictEqual(state.stacks[0]?.reaction, { status: "pending", attempt: 0, outcome: null })
   })
 
   it("rejects paying an invoice that is not open, and writes nothing", () => {
@@ -60,37 +61,84 @@ describe("getDispatchedState", () => {
   })
 })
 
+const run = (state: Parameters<typeof getAdvancedState>[0]["state"], times: number) =>
+  Array.from({ length: times }).reduce<ReadonlyArray<Parameters<typeof getAdvancedState>[0]["state"]>>(
+    (all) => [...all, getAdvancedState({ state: all.at(-1) ?? state })],
+    [state]
+  )
+
 describe("getAdvancedState", () => {
-  it("runs a pending reaction, then marks the receipt sent", () => {
+  it("sends the receipt, then closes the invoice in a reaction to that", () => {
     // Arrange
     const paid = getDispatchedState({ state: invoiceDemoState, command: pay("inv_1") })
     // Act
-    const running = getAdvancedState({ state: paid })
-    const done = getAdvancedState({ state: running })
-    // Assert
-    assert.deepStrictEqual(running.stacks[0]?.reaction, { status: "running", attempt: 1 })
-    assert.strictEqual(running.invoices[0]?.receipt, "none")
-    assert.deepStrictEqual(done.stacks[0]?.reaction, { status: "done", attempt: 1 })
-    assert.strictEqual(done.invoices[0]?.receipt, "sent")
-  })
-
-  it("retries while the mailer is down, then fails", () => {
-    // Arrange
-    const paid = { ...getDispatchedState({ state: invoiceDemoState, command: pay("inv_1") }), mailer: false }
-    // Act
-    const states = [1, 2, 3, 4, 5].reduce((all) => [...all, getAdvancedState({ state: all.at(-1) ?? paid })], [paid])
+    const states = run(paid, 5)
     // Assert
     assert.deepStrictEqual(
-      states.map((state) => state.stacks[0]?.reaction),
+      states.map((state) => [state.stacks[0]?.reaction?.status, state.stacks[0]?.follow]),
       [
-        { status: "pending", attempt: 0 },
-        { status: "running", attempt: 1 },
-        { status: "running", attempt: 2 },
-        { status: "running", attempt: 3 },
-        { status: "running", attempt: 4 },
-        { status: "failed", attempt: 4 }
+        ["pending", null],
+        ["running", null],
+        ["done", null],
+        ["done", "pending"],
+        ["done", "running"],
+        ["done", "done"]
       ]
     )
+    assert.deepStrictEqual(
+      states.map((state) => [state.invoices[0]?.status, state.invoices[0]?.receipt]),
+      [
+        ["paid", "none"],
+        ["paid", "none"],
+        ["paid", "sent"],
+        ["paid", "sent"],
+        ["paid", "sent"],
+        ["closed", "sent"]
+      ]
+    )
+  })
+
+  it("records a bounced receipt as an event, then flags the invoice", () => {
+    // Arrange
+    const paid = {
+      ...getDispatchedState({ state: invoiceDemoState, command: pay("inv_1") }),
+      mailer: "bounces" as const
+    }
+    // Act
+    const last = run(paid, 5).at(-1)
+    // Assert
+    assert.deepStrictEqual(last?.stacks[0]?.reaction, { status: "done", attempt: 1, outcome: "failed" })
+    assert.deepStrictEqual(last?.invoices[0], {
+      id: "inv_1",
+      customer: "Acme",
+      total: 120,
+      status: "flagged",
+      receipt: "failed"
+    })
+  })
+
+  it("retries while the mailer is down, then fails without an event", () => {
+    // Arrange
+    const paid = {
+      ...getDispatchedState({ state: invoiceDemoState, command: pay("inv_1") }),
+      mailer: "down" as const
+    }
+    // Act
+    const states = run(paid, 6)
+    // Assert
+    assert.deepStrictEqual(
+      states.map((state) => [state.stacks[0]?.reaction?.status, state.stacks[0]?.reaction?.attempt]),
+      [
+        ["pending", 0],
+        ["running", 1],
+        ["running", 2],
+        ["running", 3],
+        ["running", 4],
+        ["failed", 4],
+        ["failed", 4]
+      ]
+    )
+    assert.strictEqual(states.at(-1)?.stacks[0]?.follow, null)
     assert.strictEqual(states.at(-1)?.invoices[0]?.receipt, "none")
   })
 

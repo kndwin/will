@@ -14,7 +14,7 @@ export const update = (def: typeof InvoiceDemoDef) =>
         ...getDispatchedState({ state: $.model, command: { tag: "PayInvoice", invoiceId } }),
         playing: false
       }),
-    PressedMailer: ($) => $.evolve({ mailer: !$.model.mailer }),
+    PressedMailer: ($, { mailer }) => $.evolve({ mailer, playing: false }),
     PressedPlay: ($) => $.evolve({ playing: !$.model.playing }),
     Ticked: ($) =>
       $.evolve({

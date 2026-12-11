@@ -59,6 +59,10 @@ export const commandsPage: typeof PageSchema.Type = {
         {
           _tag: "Text",
           text: "Running a command reads, decides, appends the returned events and applies their projections inside one database transaction. Either all of it commits or none of it does, and when the call returns, the tables already show the result."
+        },
+        {
+          _tag: "Text",
+          text: "The transaction is serializable: it commits as if no other ran at the same time, so two commands that each read a slot as free can't both book it. SQLite gets this by running one writer at a time. On Postgres, Will begins the transaction at ISOLATION LEVEL SERIALIZABLE, and when Postgres aborts it for a conflict with another, runs it again, up to ten times. So on Postgres a handler can run more than once for one dispatch: it should read and decide, and leave side effects to a durable reaction."
         }
       ]
     },

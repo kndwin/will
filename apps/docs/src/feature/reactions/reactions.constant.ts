@@ -81,7 +81,7 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "A reaction often decides from the tables: CloseList writes ListCompleted only when no todo on the list is open. If it read in one transaction and appended in another, a command could commit in between: AddTodo adds an open todo after CloseList has read, and the list is closed with an open todo on it. Running the read, the events and their projections in one transaction leaves no gap. On SQLite, which has one writer, a command waits for the reaction to commit. On Postgres the transaction runs at the database's isolation level, as a command's does."
+          text: "A reaction often decides from the tables: CloseList writes ListCompleted only when no todo on the list is open. If it read in one transaction and appended in another, a command could commit in between: AddTodo adds an open todo after CloseList has read, and the list is closed with an open todo on it. Running the read, the events and their projections in one transaction leaves no gap. The transaction is serializable, like a command's: on SQLite a command waits for the reaction to commit, and on Postgres whichever commits second is aborted and run again, now seeing the first."
         }
       ]
     },

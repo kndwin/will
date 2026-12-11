@@ -43,6 +43,9 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   (`running`), and its events are appended in a second one. `Will.layer` picks up rows left `pending` or `running`
   when it is built and runs them, except a plain reaction left `running` by an older Will, which it records as failed.
   So Will's tables must exist first.
+- Every transaction Will runs is serializable. SQLite is by having one writer. On Postgres (`pg`, `pglite`) Will
+  begins it `ISOLATION LEVEL SERIALIZABLE` and runs it again on a serialization failure or deadlock, up to ten times,
+  so a command handler or plain reaction handler can run more than once: it reads and decides, nothing else.
 - An event, a command and a reaction are service classes (`Event.Service`, `Command.Service`, `Reaction.Service`), and a handler is a Layer for
   one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services).
   `Will.layer` takes the classes and requires every handler, so a missing one is a type error. There is no `Module`

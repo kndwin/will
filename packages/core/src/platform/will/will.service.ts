@@ -103,6 +103,15 @@ export class Will extends Context.Service<
     }))
   })
 
+  static readonly durableRetry = (
+    retry: Reaction.Durable["retry"],
+    options?: { readonly reactions?: ReadonlyArray<Reaction.Any> | undefined }
+  ): Layer.Layer<Reaction.DurableRetry> =>
+    Layer.succeed(Reaction.DurableRetry, {
+      retry,
+      tags: options?.reactions?.map((reaction) => reaction.tag)
+    })
+
   static readonly layer = <
     const Commands extends ReadonlyArray<Command.Any>,
     const Reactions extends ReadonlyArray<Reaction.Any> = readonly []
@@ -139,10 +148,21 @@ export class Will extends Context.Service<
               [command.tag, { command, handle: Context.getUnsafe(context, command as any) }] as [string, BoundCommand]
           )
         )
+        const override = Option.getOrUndefined(Context.getOption(context, Reaction.DurableRetry))
+        const getDurable = (tag: string): Reaction.Durable | undefined => {
+          const own = Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(tag)))
+          if (own === undefined || override === undefined) {
+            return own
+          }
+          if (override.tags !== undefined && !override.tags.includes(tag)) {
+            return own
+          }
+          return { ...own, retry: override.retry }
+        }
         const reactions: ReadonlyArray<BoundReaction> = (declared.reactions ?? []).map((reaction) => ({
           reaction,
           handle: Context.getUnsafe(context, reaction as any),
-          durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
+          durable: getDurable(reaction.tag)
         }))
         const declaredEvents: ReadonlyArray<Event.Any> = [
           ...declared.commands.flatMap((command) => command.events),

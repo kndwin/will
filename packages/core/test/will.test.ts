@@ -168,6 +168,22 @@ const makeLayer = (
     Layer.provide(WorkflowEngine.layerMemory)
   )
 
+const makeRetriedLayer = (retry: ReturnType<typeof Will.durableRetry>) =>
+  Will.layer(invoice).pipe(
+    Layer.provide([
+      IssueInvoiceCommandHandler,
+      PayInvoiceCommandHandler,
+      SendReceiptReactionHandler.pipe(SendReceiptReaction.durable({ retry: Schedule.spaced("1 hour") })),
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler,
+      retry
+    ]),
+    Layer.provideMerge(Tables),
+    Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
+    Layer.provide(WorkflowEngine.layerMemory)
+  )
+
 describe("Will", () => {
   it.effect("writes a command's events and their rows together, so a read after it sees them", () =>
     Effect.gen(function* () {
@@ -372,6 +388,46 @@ describe("Will", () => {
       )
       assert.include(sent, "inv_4")
     }).pipe(Effect.provide(makeLayer(true)))
+  )
+
+  it.live("retries a durable reaction on the schedule the world gives, over its own", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      flaky.failures = 2
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_8", total: 20 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_8" })
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.strictEqual(flaky.failures, 0)
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.tag, row.status]),
+        [["SendReceipt", "done"]]
+      )
+    }).pipe(Effect.provide(makeRetriedLayer(Will.durableRetry(Schedule.recurs(2)))))
+  )
+
+  it.live("gives up on a durable reaction when the world's schedule for it runs out", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      flaky.failures = 1
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_9", total: 20 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_9" })
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.strictEqual(flaky.failures, 0)
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.tag, row.status]),
+        [["SendReceipt", "failed"]]
+      )
+    }).pipe(
+      Effect.provide(makeRetriedLayer(Will.durableRetry(Schedule.recurs(0), { reactions: [SendReceiptReaction] })))
+    )
   )
 
   it.effect("runs a reaction that was pending when the process stopped", () =>

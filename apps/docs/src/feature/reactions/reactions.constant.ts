@@ -1,6 +1,10 @@
 import type { PageSchema } from "../../platform/content/content.schema.ts"
 import { reactionCode } from "../../platform/example/example.constant.ts"
 
+const durableRetryCode = `InvoiceWill.make().pipe(
+  Layer.provide([Mailer.failing, WorkflowEngine.layerMemory, Will.durableRetry(Schedule.recurs(2))])
+)`
+
 export const reactionsPage: typeof PageSchema.Type = {
   title: "Reactions",
   summary:
@@ -73,7 +77,12 @@ export const reactionsPage: typeof PageSchema.Type = {
               "payments, mail, anything slow or costly to repeat"
             ]
           ]
-        }
+        },
+        {
+          _tag: "Text",
+          text: "A test has no minute to wait between retries. Provide Will.durableRetry(schedule) alongside the handlers and every durable reaction retries on that schedule instead of its own; pass { reactions: [X] } to change only those."
+        },
+        { _tag: "Code", title: "a test's world", code: durableRetryCode, language: "ts" }
       ]
     },
     {

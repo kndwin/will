@@ -4,6 +4,8 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat: `Will.durableRetry(schedule, { reactions })` is a layer that replaces the retry schedule of every durable
+  reaction, or of the ones listed, so a test need not wait out a production schedule.
 - feat: `will.append(events, { react })` writes events without a command handler, with their projections, in one
   transaction under a `will.append` command. No reaction runs unless `react` is true. An event no command or reaction
   declares fails with `UnknownEventError`.

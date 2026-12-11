@@ -1,6 +1,6 @@
 import * as Command from "@will/core/command"
 import { Schema } from "effect"
-import { TodoAddedEvent, TodoCompletedEvent } from "./todo.event.ts"
+import { TodoAddedEvent, TodoCompletedEvent } from "./todo.event.make.ts"
 import { AddTodoErrorSchema, TodoNotOpenError } from "./todo.schema.ts"
 
 export class AddTodoCommand extends Command.Service<AddTodoCommand>()("AddTodo", {

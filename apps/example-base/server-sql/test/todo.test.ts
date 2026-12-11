@@ -4,8 +4,12 @@ import { getDeclaredStacks, getGraphIssues, getRecordedStack, getStackText } fro
 import { Will } from "@will/core/will"
 import { Effect, Layer } from "effect"
 import { SqlClient } from "effect/sql"
-import { AddTodoCommand, CompleteTodoCommand } from "../src/feature/todo/todo.command.ts"
-import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "../src/feature/todo/todo.reaction.ts"
+import { AddTodoCommand, CompleteTodoCommand } from "../src/feature/todo/todo.command.make.ts"
+import {
+  CloseListReaction,
+  NotifyAssigneeReaction,
+  NotifyListReaction
+} from "../src/feature/todo/todo.reaction.make.ts"
 import * as Migration from "../src/platform/migration/migration.make.ts"
 import * as Server from "../src/platform/server/server.make.ts"
 

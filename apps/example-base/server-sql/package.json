@@ -6,8 +6,8 @@
   "type": "module",
   "exports": {
     "./server": "./src/platform/server/server.make.ts",
-    "./invoice-event-handler": "./src/feature/invoice/invoice.event-handler.ts",
-    "./invoice-command-handler": "./src/feature/invoice/invoice.command-handler.ts",
+    "./invoice-event-handler": "./src/feature/invoice/invoice.event.layer.live.ts",
+    "./invoice-command-handler": "./src/feature/invoice/invoice.command.layer.live.ts",
     "./invoice-migration": "./src/feature/invoice/invoice.migration.ts"
   },
   "scripts": {

@@ -11,10 +11,10 @@ import {
 export const introductionCode: typeof BlockSchema.Type = {
   _tag: "Files",
   files: [
-    { name: "invoice.command.ts", code: commandCode, language: "ts" },
-    { name: "invoice.event.ts", code: eventCode, language: "ts" },
-    { name: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
-    { name: "invoice.reaction.ts", code: reactionCode, language: "ts" }
+    { name: "invoice.command.make.ts", code: commandCode, language: "ts" },
+    { name: "invoice.event.make.ts", code: eventCode, language: "ts" },
+    { name: "invoice.event.layer.live.ts", code: eventHandlerCode, language: "ts" },
+    { name: "invoice.reaction.make.ts", code: reactionCode, language: "ts" }
   ]
 }
 

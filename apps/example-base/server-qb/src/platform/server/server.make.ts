@@ -8,13 +8,16 @@ import { WorkflowEngine } from "effect/workflow"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
-import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
+import {
+  IssueInvoiceCommandHandler,
+  PayInvoiceCommandHandler
+} from "../../feature/invoice/invoice.command.layer.live.ts"
 import {
   InvoiceIssuedEventHandler,
   InvoicePaidEventHandler,
   ReceiptFailedEventHandler,
   ReceiptSentEventHandler
-} from "../../feature/invoice/invoice.event-handler.ts"
+} from "../../feature/invoice/invoice.event.layer.live.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 
 export const makeWill = () =>

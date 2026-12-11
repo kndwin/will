@@ -1,7 +1,7 @@
 import * as RuleFileKind from "@kndwin/reed/RuleFileKind"
 
-export const EventHandlerFileKind = RuleFileKind.make({
-  suffix: ".event-handler.ts",
+export const EventLayerLiveFileKind = RuleFileKind.make({
+  suffix: ".event.layer.live.ts",
   pure: true,
   exports: { all: /^[A-Z]\w*EventHandler$/, expected: "…EventHandler" }
 })

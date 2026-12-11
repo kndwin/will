@@ -9,10 +9,10 @@
     "./commands-api": "./src/platform/api/commands-api.make.ts",
     "./queries-api": "./src/platform/api/queries-api.make.ts",
     "./invoice-schema": "./src/feature/invoice/invoice.schema.ts",
-    "./invoice-event": "./src/feature/invoice/invoice.event.ts",
-    "./invoice-command": "./src/feature/invoice/invoice.command.ts",
-    "./invoice-reaction": "./src/feature/invoice/invoice.reaction.ts",
-    "./invoice-reaction-handler": "./src/feature/invoice/invoice.reaction-handler.ts"
+    "./invoice-event": "./src/feature/invoice/invoice.event.make.ts",
+    "./invoice-command": "./src/feature/invoice/invoice.command.make.ts",
+    "./invoice-reaction": "./src/feature/invoice/invoice.reaction.make.ts",
+    "./invoice-reaction-handler": "./src/feature/invoice/invoice.reaction.layer.live.ts"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests"

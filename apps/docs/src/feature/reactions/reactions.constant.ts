@@ -13,7 +13,7 @@ export const reactionsPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "A reaction is the step between one event and the next: a Reaction.Service class names the event it runs after and the events it may return, and its handler, a Layer for that class, does the work."
         },
-        { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
+        { _tag: "Code", title: "invoice.reaction.make.ts", code: reactionCode, language: "ts" },
         {
           _tag: "Text",
           text: "A reaction starts once its event has committed, never inside the command's transaction. The events it returns are appended and projected in a transaction of their own, and they can set off further reactions."

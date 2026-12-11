@@ -8,30 +8,33 @@ import { WorkflowEngine } from "effect/workflow"
 import { IssueInvoiceCommand, PayInvoiceCommand } from "@will/example-base-shared/invoice-command"
 import { SendReceiptReaction } from "@will/example-base-shared/invoice-reaction"
 import { SendReceiptReactionHandler } from "@will/example-base-shared/invoice-reaction-handler"
-import { IssueInvoiceCommandHandler, PayInvoiceCommandHandler } from "../../feature/invoice/invoice.command-handler.ts"
+import {
+  IssueInvoiceCommandHandler,
+  PayInvoiceCommandHandler
+} from "../../feature/invoice/invoice.command.layer.live.ts"
 import {
   InvoiceIssuedEventHandler,
   InvoicePaidEventHandler,
   ReceiptFailedEventHandler,
   ReceiptSentEventHandler
-} from "../../feature/invoice/invoice.event-handler.ts"
+} from "../../feature/invoice/invoice.event.layer.live.ts"
 import { InvoicesQuery } from "../../feature/invoice/invoice.query.ts"
 import { TodoNotifier } from "../../feature/todo/todo-notifier.service.ts"
-import { AddTodoCommandHandler, CompleteTodoCommandHandler } from "../../feature/todo/todo.command-handler.ts"
+import { AddTodoCommandHandler, CompleteTodoCommandHandler } from "../../feature/todo/todo.command.layer.live.ts"
 import {
   CloseListReactionHandler,
   NotifyAssigneeReactionHandler,
   NotifyListReactionHandler
-} from "../../feature/todo/todo.reaction-handler.ts"
-import { AddTodoCommand, CompleteTodoCommand } from "../../feature/todo/todo.command.ts"
+} from "../../feature/todo/todo.reaction.layer.live.ts"
+import { AddTodoCommand, CompleteTodoCommand } from "../../feature/todo/todo.command.make.ts"
 import {
   ListCompletedEventHandler,
   NotificationFailedEventHandler,
   NotificationSentEventHandler,
   TodoAddedEventHandler,
   TodoCompletedEventHandler
-} from "../../feature/todo/todo.event-handler.ts"
-import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "../../feature/todo/todo.reaction.ts"
+} from "../../feature/todo/todo.event.layer.live.ts"
+import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "../../feature/todo/todo.reaction.make.ts"
 
 export const makeWill = (options: { readonly unreachable: ReadonlyArray<string> } = { unreachable: [] }) =>
   Will.layer({

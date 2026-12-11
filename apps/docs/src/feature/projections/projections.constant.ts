@@ -24,7 +24,7 @@ export const projectionsPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "An event is declared like a command and a reaction, as a class, and its projection is its handler: InvoicePaidEvent.toLayer takes the statement that event runs and gives back a Layer. Will.layer requires one for every event its commands and reactions can write, so an event nobody projects is a type error. An event handler has no other power: it can't send mail, call an API or write another event. It turns a fact into rows."
         },
-        { _tag: "Code", title: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
+        { _tag: "Code", title: "invoice.event.layer.live.ts", code: eventHandlerCode, language: "ts" },
         {
           _tag: "Text",
           text: "The handler gets the event and returns an Effect. It is never passed the SqlClient: with effect/sql it takes the client once, when its layer is built, and the statement still joins the command's transaction. So it can be raw effect/sql, an effect-qb plan or a reylo query, and whichever it is runs in Will's transaction. An event has one handler. If it has to change two tables, that one handler writes both, and an event that changes none still says so, with a handler that does nothing."

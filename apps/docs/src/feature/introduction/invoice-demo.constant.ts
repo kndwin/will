@@ -40,9 +40,9 @@ export const invoiceDemoWindow = 12
 export const invoiceDemoTick = "1300 millis"
 
 export const invoiceDemoFiles: ReadonlyArray<typeof CodeFileSchema.Type> = [
-  { name: "invoice.reaction.ts", code: reactionCode, language: "ts" },
-  { name: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" },
-  { name: "invoice.command-handler.ts", code: commandHandlerCode, language: "ts" },
-  { name: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" },
+  { name: "invoice.reaction.make.ts", code: reactionCode, language: "ts" },
+  { name: "invoice.reaction.layer.live.ts", code: reactionHandlerCode, language: "ts" },
+  { name: "invoice.command.layer.live.ts", code: commandHandlerCode, language: "ts" },
+  { name: "invoice.event.layer.live.ts", code: eventHandlerCode, language: "ts" },
   { name: "main.ts", code: runCode, language: "ts" }
 ]

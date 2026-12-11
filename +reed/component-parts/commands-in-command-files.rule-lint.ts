@@ -7,9 +7,9 @@ const isCommandConstructor = (callee: any): boolean =>
 
 export const CommandsInCommandFilesLint = RuleLint.make({
   id: "commands-in-command-files",
-  message: "Define Commands in a *.command.ts: effects run only there.",
+  message: "Define Commands in a *.command.ts, or a Will command in a *.command.make.ts: effects run only there.",
   check: ({ filename, report }) => {
-    if (filename.endsWith(".command.ts")) {
+    if (filename.endsWith(".command.ts") || filename.endsWith(".command.make.ts")) {
       return {}
     }
     return {

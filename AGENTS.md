@@ -24,8 +24,9 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
   is a shape over the table the events project to, never over Will's own tables.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
-- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.event-handler.ts`,
-  `x.command.ts`, `x.command-handler.ts`, `x.query.ts`, `x.reaction.ts` and `x.reaction-handler.ts`.
+- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.make.ts`, `x.event.layer.live.ts`,
+  `x.command.make.ts`, `x.command.layer.live.ts`, `x.query.ts`, `x.reaction.make.ts` and `x.reaction.layer.live.ts`. A `.make.ts` declares the
+  class (the interface); a `.layer.live.ts` is the Layer that implements it.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 
@@ -46,7 +47,7 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent. The
-  projection is the event's handler, in `x.event-handler.ts`: `XEvent.toLayer(…)`. The handler is never passed the
+  projection is the event's handler, in `x.event.layer.live.ts`: `XEvent.toLayer(…)`. The handler is never passed the
   `SqlClient`: it takes it when its layer is built (`Effect.map(SqlClient.SqlClient, (sql) => (event) => …)`) or from
   context, and either way its statement runs in Will's transaction. `Will.layer` requires one for every event its
   commands and reactions can write. There is no `Projection` module and no `x.projection.ts`.

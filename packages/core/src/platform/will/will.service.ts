@@ -1,4 +1,4 @@
-import { Cause, Clock, Context, Effect, FiberSet, Layer, Option, Schema } from "effect"
+import { Cause, Clock, Context, Effect, FiberSet, Layer, Option, Random, Schema } from "effect"
 import { SqlClient, SqlError } from "effect/sql"
 import { Activity, Workflow, WorkflowEngine } from "effect/workflow"
 import type * as Command from "../../feature/command/command.make.ts"
@@ -11,7 +11,8 @@ import {
   CommandRowSchema,
   EventRowSchema,
   ReactionRowSchema,
-  UnknownCommandError
+  UnknownCommandError,
+  UnknownEventError
 } from "./will.schema.ts"
 
 interface BoundCommand {
@@ -35,6 +36,31 @@ interface Job {
   readonly cause: typeof AppendedEventSchema.Type
 }
 
+const serializableDrivers = new Set(["pg", "pglite"])
+
+const conflictTimes = 10
+
+const serializable = "BEGIN ISOLATION LEVEL SERIALIZABLE"
+
+const getReasonValue = (reason: Cause.Reason<unknown>): unknown => {
+  if (Cause.isFailReason(reason)) {
+    return reason.error
+  }
+  if (Cause.isDieReason(reason)) {
+    return reason.defect
+  }
+  return undefined
+}
+
+const isConflict = (cause: Cause.Cause<unknown>): boolean =>
+  cause.reasons.some((reason) => {
+    const value = getReasonValue(reason)
+    return (
+      SqlError.isSqlError(value) &&
+      (value.reason._tag === "SerializationError" || value.reason._tag === "DeadlockError")
+    )
+  })
+
 const DurableEventsSchema = Schema.Array(Schema.Struct({ _tag: Schema.String, payload: Schema.Unknown }))
 
 export class Will extends Context.Service<
@@ -46,6 +72,13 @@ export class Will extends Context.Service<
     ) => Effect.Effect<
       { readonly commandId: string; readonly events: ReadonlyArray<{ readonly id: string; readonly tag: string }> },
       C["error"]["Type"] | UnknownCommandError
+    >
+    readonly append: (
+      events: ReadonlyArray<Event.Written<string, unknown>>,
+      options?: { readonly react?: boolean | undefined }
+    ) => Effect.Effect<
+      { readonly commandId: string; readonly events: ReadonlyArray<{ readonly id: string; readonly tag: string }> },
+      UnknownEventError
     >
     readonly idle: Effect.Effect<void>
     readonly log: Effect.Effect<{
@@ -69,6 +102,15 @@ export class Will extends Context.Service<
       events: reaction.events.map((event) => event.tag)
     }))
   })
+
+  static readonly durableRetry = (
+    retry: Reaction.Durable["retry"],
+    options?: { readonly reactions?: ReadonlyArray<Reaction.Any> | undefined }
+  ): Layer.Layer<Reaction.DurableRetry> =>
+    Layer.succeed(Reaction.DurableRetry, {
+      retry,
+      tags: options?.reactions?.map((reaction) => reaction.tag)
+    })
 
   static readonly layer = <
     const Commands extends ReadonlyArray<Command.Any>,
@@ -106,17 +148,57 @@ export class Will extends Context.Service<
               [command.tag, { command, handle: Context.getUnsafe(context, command as any) }] as [string, BoundCommand]
           )
         )
+        const override = Option.getOrUndefined(Context.getOption(context, Reaction.DurableRetry))
+        const getDurable = (tag: string): Reaction.Durable | undefined => {
+          const own = Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(tag)))
+          if (own === undefined || override === undefined) {
+            return own
+          }
+          if (override.tags !== undefined && !override.tags.includes(tag)) {
+            return own
+          }
+          return { ...own, retry: override.retry }
+        }
         const reactions: ReadonlyArray<BoundReaction> = (declared.reactions ?? []).map((reaction) => ({
           reaction,
           handle: Context.getUnsafe(context, reaction as any),
-          durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
+          durable: getDurable(reaction.tag)
         }))
+        const declaredEvents: ReadonlyArray<Event.Any> = [
+          ...declared.commands.flatMap((command) => command.events),
+          ...reactions.flatMap((item) => item.reaction.events)
+        ]
         const projections = new Map<string, Event.Handle<Schema.Top>>(
           [
             ...declared.commands.flatMap((command) => command.events),
             ...reactions.flatMap((item) => item.reaction.events)
           ].map((event) => [event.tag, Context.getUnsafe(context, event as any)])
         )
+
+        const begin = Option.getOrUndefined(
+          Option.map(
+            Option.liftPredicate(sql.driver, (driver) => serializableDrivers.has(driver)),
+            () => serializable
+          )
+        )
+
+        const retryConflicts = <A, E, R>(attempt: Effect.Effect<A, E, R>, left: number): Effect.Effect<A, E, R> =>
+          Effect.catchCause(attempt, (cause) => {
+            if (left === 0 || !isConflict(cause)) {
+              return Effect.failCause(cause)
+            }
+            return Effect.flatMap(Random.nextBetween(1, 2 ** (conflictTimes - left + 2)), (millis) =>
+              Effect.andThen(Effect.sleep(millis), retryConflicts(attempt, left - 1))
+            )
+          })
+
+        const transact = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | SqlError.SqlError, R> => {
+          const attempt = sql.withTransaction(effect)
+          if (begin === undefined) {
+            return attempt
+          }
+          return retryConflicts(Effect.provideService(attempt, SqlClient.BeginTransaction, begin), conflictTimes)
+        }
 
         const nextId = (prefix: string) =>
           Effect.map(Clock.currentTimeMillis, (millis) => {
@@ -222,7 +304,40 @@ export class Will extends Context.Service<
               })
           )
 
-        const run = (job: Job): Effect.Effect<void> =>
+        const commit = (job: Job, written: ReadonlyArray<typeof WrittenEventSchema.Type>) =>
+          Effect.gen(function* () {
+            const records = yield* Effect.forEach(written, (event) =>
+              append(job.handler.reaction.events, event, job.cause.commandId, job.reactionId)
+            )
+            yield* finish(job.reactionId, { status: "done", error: null })
+            return yield* enqueue(records)
+          })
+
+        const runAtomic = (job: Job): Effect.Effect<void> =>
+          Effect.gen(function* () {
+            const exit = yield* Effect.exit(
+              transact(
+                Effect.gen(function* () {
+                  const written = yield* Effect.provideContext(runHandler(job.handler, job.cause), context)
+                  return yield* commit(job, written)
+                })
+              )
+            )
+            if (exit._tag === "Failure") {
+              yield* finish(job.reactionId, { status: "failed", error: Cause.pretty(exit.cause) })
+              return
+            }
+            yield* start(exit.value)
+          }).pipe(Effect.orDie)
+
+        const run = (job: Job): Effect.Effect<void> => {
+          if (job.handler.durable === undefined) {
+            return runAtomic(job)
+          }
+          return runDurable(job)
+        }
+
+        const runDurable = (job: Job): Effect.Effect<void> =>
           Effect.gen(function* () {
             yield* sql`UPDATE will_reactions SET status = 'running' WHERE id = ${job.reactionId}`
             const exit = yield* Effect.exit(Effect.provideContext(execute(job.handler, job.cause), context))
@@ -230,15 +345,7 @@ export class Will extends Context.Service<
               yield* finish(job.reactionId, { status: "failed", error: Cause.pretty(exit.cause) })
               return
             }
-            const jobs = yield* sql.withTransaction(
-              Effect.gen(function* () {
-                const records = yield* Effect.forEach(exit.value, (written) =>
-                  append(job.handler.reaction.events, written, job.cause.commandId, job.reactionId)
-                )
-                yield* finish(job.reactionId, { status: "done", error: null })
-                return yield* enqueue(records)
-              })
-            )
+            const jobs = yield* transact(commit(job, exit.value))
             yield* start(jobs)
           }).pipe(Effect.orDie)
 
@@ -340,30 +447,56 @@ export class Will extends Context.Service<
               }
               const commandId = yield* nextId("cmd")
               const createdAt = yield* Clock.currentTimeMillis
-              const appended = yield* sql
-                .withTransaction(
-                  Effect.gen(function* () {
-                    const written = yield* Effect.provideService(handler.handle({ payload }), SqlClient.SqlClient, sql)
-                    const encoded = yield* Effect.orDie(
-                      Schema.encodeUnknownEffect(command.payload as Schema.Codec<unknown>)(payload)
-                    )
-                    yield* Effect.orDie(sql`
+              const appended = yield* transact(
+                Effect.gen(function* () {
+                  const written = yield* Effect.provideService(handler.handle({ payload }), SqlClient.SqlClient, sql)
+                  const encoded = yield* Effect.orDie(
+                    Schema.encodeUnknownEffect(command.payload as Schema.Codec<unknown>)(payload)
+                  )
+                  yield* Effect.orDie(sql`
                     INSERT INTO will_commands (id, tag, payload, "createdAt")
                     VALUES (${commandId}, ${command.tag}, ${JSON.stringify(encoded)}, ${createdAt})`)
-                    const records = yield* Effect.orDie(
-                      Effect.forEach(written, (event) => append(handler.command.events, event, commandId, null))
-                    )
-                    const jobs = yield* Effect.orDie(enqueue(records))
-                    return { records, jobs }
-                  })
-                )
-                .pipe(Effect.catchIf(SqlError.isSqlError, (error) => Effect.die(error))) as Effect.Effect<
+                  const records = yield* Effect.orDie(
+                    Effect.forEach(written, (event) => append(handler.command.events, event, commandId, null))
+                  )
+                  const jobs = yield* Effect.orDie(enqueue(records))
+                  return { records, jobs }
+                })
+              ).pipe(Effect.catchIf(SqlError.isSqlError, (error) => Effect.die(error))) as Effect.Effect<
                 { readonly records: ReadonlyArray<typeof AppendedEventSchema.Type>; readonly jobs: ReadonlyArray<Job> },
                 unknown
               >
               yield* start(appended.jobs)
               return { commandId, events: appended.records.map((record) => ({ id: record.id, tag: record.tag })) }
             }) as Effect.Effect<any, any>,
+          append: (events, options) =>
+            Effect.gen(function* () {
+              const unknown = events.find((event) => getEvent(declaredEvents, event._tag) === undefined)
+              if (unknown !== undefined) {
+                return yield* new UnknownEventError({ tag: unknown._tag })
+              }
+              const commandId = yield* nextId("cmd")
+              const createdAt = yield* Clock.currentTimeMillis
+              const react = options?.react ?? false
+              const appended = yield* Effect.orDie(
+                transact(
+                  Effect.gen(function* () {
+                    yield* sql`
+                      INSERT INTO will_commands (id, tag, payload, "createdAt")
+                      VALUES (${commandId}, ${"will.append"}, ${JSON.stringify({ react })}, ${createdAt})`
+                    const records = yield* Effect.forEach(events, (event) =>
+                      append(declaredEvents, event, commandId, null)
+                    )
+                    if (!react) {
+                      return { records, jobs: [] }
+                    }
+                    return { records, jobs: yield* enqueue(records) }
+                  })
+                )
+              )
+              yield* start(appended.jobs)
+              return { commandId, events: appended.records.map((record) => ({ id: record.id, tag: record.tag })) }
+            }),
           idle: FiberSet.awaitEmpty(fibers),
           log: Effect.gen(function* () {
             const commandRows = yield* sql`SELECT * FROM will_commands ORDER BY id`

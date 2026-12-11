@@ -36,6 +36,11 @@ export interface Any extends Pick<Reaction<any, string, Event.Any, Event.Any>, "
 
 export const makeDurableKey = (tag: string) => Context.Service<any, Durable>()(`@will/Reaction/${tag}/durable`)
 
+export class DurableRetry extends Context.Service<
+  DurableRetry,
+  { readonly retry: Durable["retry"]; readonly tags: ReadonlyArray<string> | undefined }
+>()("@will/Reaction/DurableRetry") {}
+
 const makeHandlerLayer = (key: Context.Key<any, any>, build: unknown): Layer.Layer<any, any, any> => {
   if (Effect.isEffect(build)) {
     return Layer.effect(key, build as Effect.Effect<any>)

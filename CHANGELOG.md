@@ -4,6 +4,16 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat: `@will/core/scenario`, a `Scenario` service for tests: `given`, `run`, `when` (what a command wrote, what its
+  reactions wrote, which failed), `rows`, `like(Event, fields)`, `assertWrote`, `assertReacted` and `assertRows`.
+- feat: `Will.durableRetry(schedule, { reactions })` is a layer that replaces the retry schedule of every durable
+  reaction, or of the ones listed, so a test need not wait out a production schedule.
+- feat: `will.append(events, { react })` writes events without a command handler, with their projections, in one
+  transaction under a `will.append` command. No reaction runs unless `react` is true. An event no command or reaction
+  declares fails with `UnknownEventError`.
+- feat!: on Postgres, Will runs every transaction as serializable, and runs it again when Postgres aborts it for a serialization failure or deadlock, up to ten times. Two commands that read before either writes can no longer both commit, and nor can a command and a plain reaction. A command handler or plain reaction handler can now run more than once for one dispatch, so it should have no side effects.
+- feat!: a plain reaction runs in one transaction: what its handler reads, the events it returns, their projections and its `done` commit together, so no command can commit between its read and its write. A plain reaction that fails writes nothing. Durable reactions are unchanged.
+- chore!: Will files are named `.make.ts` for a declaration and `.layer.live.ts` for the Layer that implements it: `x.event.make.ts`, `x.command.make.ts`, `x.reaction.make.ts`, `x.event.layer.live.ts`, `x.command.layer.live.ts` and `x.reaction.layer.live.ts` replace `x.event.ts`, `x.command.ts`, `x.reaction.ts` and `x.…-handler.ts`. A client's effect-ui Commands stay in `x.command.ts`.
 - chore: `pure-files` now also checks private helpers: every top-level function in a pure file takes one object parameter (`object-input`) and is named `get…`, `compose…`, `is…`, `has…`, `should…` or `mapXToY` (`helper-names`). The helpers in the docs, `@will/core`'s call stack and the commit lint are rewritten to match.
 - chore: a `weft-components` rule keeps `style` attributes and class names out of `*.view.ts`. The docs and example views are rebuilt on Weft components (`Waterfall`, `Demo…`, `Content…`, `Hero`, new `Text` and `CodeBlock` options), and the demo's CSS is gone from `index.html`.
 - feat: the introduction demo shows its requests as a waterfall: a header row with a time axis, one flat row per command, event and reaction, bars on one shared axis and a mark for now.

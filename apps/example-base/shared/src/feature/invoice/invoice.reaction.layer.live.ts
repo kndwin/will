@@ -1,6 +1,6 @@
 import { Effect, Random, Schedule } from "effect"
-import { ReceiptFailedEvent, ReceiptSentEvent } from "./invoice.event.ts"
-import { SendReceiptReaction } from "./invoice.reaction.ts"
+import { ReceiptFailedEvent, ReceiptSentEvent } from "./invoice.event.make.ts"
+import { SendReceiptReaction } from "./invoice.reaction.make.ts"
 
 export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(({ cause }) =>
   Effect.gen(function* () {

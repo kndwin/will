@@ -1,7 +1,7 @@
 import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { AddTodoCommand, CompleteTodoCommand } from "./todo.command.ts"
-import { TodoAddedEvent, TodoCompletedEvent } from "./todo.event.ts"
+import { AddTodoCommand, CompleteTodoCommand } from "./todo.command.make.ts"
+import { TodoAddedEvent, TodoCompletedEvent } from "./todo.event.make.ts"
 import {
   TodoAlreadyExistsError,
   TodoListCompleteError,

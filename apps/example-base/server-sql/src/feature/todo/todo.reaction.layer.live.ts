@@ -2,8 +2,8 @@ import { Effect, Layer, Schedule } from "effect"
 import { SqlClient } from "effect/sql"
 import * as TodoNotify from "./todo-notify.make.ts"
 import { TodoNotifier } from "./todo-notifier.service.ts"
-import { ListCompletedEvent } from "./todo.event.ts"
-import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "./todo.reaction.ts"
+import { ListCompletedEvent } from "./todo.event.make.ts"
+import { CloseListReaction, NotifyAssigneeReaction, NotifyListReaction } from "./todo.reaction.make.ts"
 
 export const NotifyAssigneeReactionHandler = Layer.effect(
   NotifyAssigneeReaction,

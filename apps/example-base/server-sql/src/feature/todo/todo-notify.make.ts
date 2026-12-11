@@ -1,6 +1,6 @@
 import { Effect } from "effect"
 import type { TodoNotifier } from "./todo-notifier.service.ts"
-import { NotificationFailedEvent, NotificationSentEvent } from "./todo.event.ts"
+import { NotificationFailedEvent, NotificationSentEvent } from "./todo.event.make.ts"
 
 export const make = (
   notifier: TodoNotifier["Service"],

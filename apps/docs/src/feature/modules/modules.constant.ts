@@ -6,10 +6,10 @@ const before = `invoice/
   invoice.service.ts       payInvoice: load, check, save, send the receipt`
 
 const after = `invoice/
-  invoice.event.ts         InvoiceIssued, InvoicePaid
-  invoice.command.ts       PayInvoice: check, return InvoicePaid
-  invoice.event-handler.ts InvoicePaid → invoices, a Layer for the event
-  invoice.reaction.ts      InvoicePaid → SendReceipt → ReceiptSent or ReceiptFailed`
+  invoice.event.make.ts         InvoiceIssued, InvoicePaid
+  invoice.command.make.ts       PayInvoice: check, return InvoicePaid
+  invoice.event.layer.live.ts InvoicePaid → invoices, a Layer for the event
+  invoice.reaction.make.ts      InvoicePaid → SendReceipt → ReceiptSent or ReceiptFailed`
 
 export const modulesPage: typeof PageSchema.Type = {
   title: "Modules",

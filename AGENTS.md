@@ -24,8 +24,9 @@ It sits beside Weft, Warp and Reed, which share its tooling, conventions and doc
   is a shape over the table the events project to, never over Will's own tables.
 - `apps/docs`: the docs at https://will.kndwin.dev, built with Weft and `@effect/ui`.
 - `tools/assets/logo.svg`: the logo, copied to `apps/docs/public/logo.svg` and drawn in `logo.view.ts`.
-- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.ts`, `x.event-handler.ts`,
-  `x.command.ts`, `x.command-handler.ts`, `x.query.ts`, `x.reaction.ts` and `x.reaction-handler.ts`.
+- `+reed/`: the rules this repo is checked with. `will-files` is Will's own: `x.event.make.ts`, `x.event.layer.live.ts`,
+  `x.command.make.ts`, `x.command.layer.live.ts`, `x.query.ts`, `x.reaction.make.ts` and `x.reaction.layer.live.ts`. A `.make.ts` declares the
+  class (the interface); a `.layer.live.ts` is the Layer that implements it.
 
 Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinned in `package.json`).
 
@@ -36,9 +37,15 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   goes on the handler's layer, piped through the reaction's own `durable`:
   `X.toLayer(handle).pipe(X.durable({ retry }))`, where `retry` is the `Schedule` a failed run is retried on. A
   handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
-- A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event, then goes to
-  `running` and `done` or `failed`. `Will.layer` picks up rows left `pending` or `running` when it is built: it runs
-  them, except a plain reaction left `running`, which it records as failed. So Will's tables must exist first.
+- A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event. A plain
+  reaction then runs in one transaction: its handler's reads, the events it returns, their projections and `done`
+  commit together, or it is marked `failed` and keeps nothing. A durable reaction's handler runs outside a transaction
+  (`running`), and its events are appended in a second one. `Will.layer` picks up rows left `pending` or `running`
+  when it is built and runs them, except a plain reaction left `running` by an older Will, which it records as failed.
+  So Will's tables must exist first.
+- Every transaction Will runs is serializable. SQLite is by having one writer. On Postgres (`pg`, `pglite`) Will
+  begins it `ISOLATION LEVEL SERIALIZABLE` and runs it again on a serialization failure or deadlock, up to ten times,
+  so a command handler or plain reaction handler can run more than once: it reads and decides, nothing else.
 - An event, a command and a reaction are service classes (`Event.Service`, `Command.Service`, `Reaction.Service`), and a handler is a Layer for
   one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services).
   `Will.layer` takes the classes and requires every handler, so a missing one is a type error. There is no `Module`
@@ -46,7 +53,7 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   `SqlClient` and nothing else from context: what else it needs is taken when its layer is built.
 - A module writes commands and events instead of a repository and a service.
 - An event only projects to tables, in the transaction that appends it. That is why reads stay consistent. The
-  projection is the event's handler, in `x.event-handler.ts`: `XEvent.toLayer(…)`. The handler is never passed the
+  projection is the event's handler, in `x.event.layer.live.ts`: `XEvent.toLayer(…)`. The handler is never passed the
   `SqlClient`: it takes it when its layer is built (`Effect.map(SqlClient.SqlClient, (sql) => (event) => …)`) or from
   context, and either way its statement runs in Will's transaction. `Will.layer` requires one for every event its
   commands and reactions can write. There is no `Projection` module and no `x.projection.ts`.

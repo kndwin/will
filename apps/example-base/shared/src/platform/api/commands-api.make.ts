@@ -1,7 +1,7 @@
 import { Will } from "@will/core/will"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
-import { IssueInvoiceCommand, PayInvoiceCommand } from "../../feature/invoice/invoice.command.ts"
+import { IssueInvoiceCommand, PayInvoiceCommand } from "../../feature/invoice/invoice.command.make.ts"
 import type { IssueInvoicePayloadSchema } from "../../feature/invoice/invoice.schema.ts"
 import { CommandsApi } from "./app.http-api.ts"
 

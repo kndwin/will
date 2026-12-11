@@ -1,6 +1,6 @@
 import * as Command from "@will/core/command"
 import { Schema } from "effect"
-import { InvoiceIssuedEvent, InvoicePaidEvent } from "./invoice.event.ts"
+import { InvoiceIssuedEvent, InvoicePaidEvent } from "./invoice.event.make.ts"
 import { InvoiceNotOpenError, IssueInvoiceErrorSchema, IssueInvoicePayloadSchema } from "./invoice.schema.ts"
 
 export class IssueInvoiceCommand extends Command.Service<IssueInvoiceCommand>()("IssueInvoice", {

@@ -1,6 +1,6 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect, Layer, Match, Schedule, Schema } from "effect"
+import { Deferred, Effect, Fiber, Layer, Match, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
@@ -8,6 +8,7 @@ import * as Command from "../src/feature/command/command.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-sqlite/will.migration.ts"
+import { UnknownEventError } from "../src/platform/will/will.schema.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
 class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
@@ -95,6 +96,23 @@ const SendReceiptReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }
   })
 )
 
+const WritesThenFailsReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }) =>
+  withSql((sql) => sql`INSERT INTO receipts (invoice_id) VALUES (${cause.payload.invoiceId})`).pipe(
+    Effect.orDie,
+    Effect.andThen(new InvoiceNotOpenError({ invoiceId: cause.payload.invoiceId }))
+  )
+)
+
+const gate = { opened: Deferred.makeUnsafe<void>() }
+
+const WaitsReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }) =>
+  Effect.gen(function* () {
+    yield* Effect.orDie(withSql((sql) => sql`SELECT COUNT(*) AS count FROM invoices`))
+    yield* Deferred.await(gate.opened)
+    return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
+  })
+)
+
 const invoice = {
   commands: [IssueInvoiceCommand, PayInvoiceCommand],
   reactions: [SendReceiptReaction]
@@ -130,17 +148,37 @@ const makeInterrupted = (status: string) =>
     })
   )
 
-const makeLayer = (durable: boolean, before: Layer.Layer<never, unknown, SqlClient.SqlClient> = Layer.empty) =>
+const makeLayer = (
+  durable: boolean,
+  before: Layer.Layer<never, unknown, SqlClient.SqlClient> = Layer.empty,
+  reactionHandler: Layer.Layer<SendReceiptReaction> = makeReactionHandler(durable)
+) =>
   Will.layer(invoice).pipe(
     Layer.provide([
       IssueInvoiceCommandHandler,
       PayInvoiceCommandHandler,
-      makeReactionHandler(durable),
+      reactionHandler,
       InvoiceIssuedEventHandler,
       InvoicePaidEventHandler,
       ReceiptSentEventHandler
     ]),
     Layer.provideMerge(before),
+    Layer.provideMerge(Tables),
+    Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
+    Layer.provide(WorkflowEngine.layerMemory)
+  )
+
+const makeRetriedLayer = (retry: ReturnType<typeof Will.durableRetry>) =>
+  Will.layer(invoice).pipe(
+    Layer.provide([
+      IssueInvoiceCommandHandler,
+      PayInvoiceCommandHandler,
+      SendReceiptReactionHandler.pipe(SendReceiptReaction.durable({ retry: Schedule.spaced("1 hour") })),
+      InvoiceIssuedEventHandler,
+      InvoicePaidEventHandler,
+      ReceiptSentEventHandler,
+      retry
+    ]),
     Layer.provideMerge(Tables),
     Layer.provideMerge(SqliteClient.layer({ filename: ":memory:" })),
     Layer.provide(WorkflowEngine.layerMemory)
@@ -173,6 +211,69 @@ describe("Will", () => {
     }).pipe(Effect.provide(makeLayer(false)))
   )
 
+  it.effect("appends events as facts: their rows are written and logged under one append, and no reaction runs", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      // Act
+      const appended = yield* will.append([
+        InvoiceIssuedEvent.make({ invoiceId: "inv_5", total: 90 }),
+        InvoicePaidEvent.make({ invoiceId: "inv_5", amount: 90 })
+      ])
+      yield* will.idle
+      const log = yield* will.log
+      const invoices = yield* sql`SELECT id, status FROM invoices`
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(invoices, [{ id: "inv_5", status: "paid" }])
+      assert.deepStrictEqual(receipts, [])
+      assert.deepStrictEqual(
+        log.commands.map((command) => [command.tag, command.payload]),
+        [["will.append", '{"react":false}']]
+      )
+      assert.deepStrictEqual(
+        log.events.map((event) => [event.tag, event.commandId]),
+        [
+          ["InvoiceIssued", appended.commandId],
+          ["InvoicePaid", appended.commandId]
+        ]
+      )
+      assert.deepStrictEqual(log.reactions, [])
+    }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("runs the reactions of appended events when asked to", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      yield* will.append([InvoiceIssuedEvent.make({ invoiceId: "inv_6", total: 40 })])
+      // Act
+      yield* will.append([InvoicePaidEvent.make({ invoiceId: "inv_6", amount: 40 })], { react: true })
+      yield* will.idle
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(receipts, [{ invoice_id: "inv_6" }])
+    }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("refuses to append an event no command or reaction declares, and writes nothing", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const stray = Event.Service<unknown>()("Stray", { payload: { id: Schema.String }, key: (payload) => payload.id })
+      // Act
+      const error = yield* Effect.flip(
+        will.append([InvoiceIssuedEvent.make({ invoiceId: "inv_7", total: 1 }), stray.make({ id: "x" })])
+      )
+      const log = yield* will.log
+      // Assert
+      assert.deepStrictEqual(error, new UnknownEventError({ tag: "Stray" }))
+      assert.deepStrictEqual([log.commands.length, log.events.length], [0, 0])
+    }).pipe(Effect.provide(makeLayer(false)))
+  )
+
   it.effect("runs a reaction after its event, and ties the events it returns back to the command", () =>
     Effect.gen(function* () {
       // Arrange
@@ -197,6 +298,55 @@ describe("Will", () => {
         ].join("\n")
       )
     }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("writes nothing from a plain reaction that fails, and records why", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_3", total: 300 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_3" })
+      yield* will.idle
+      const log = yield* will.log
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(receipts, [])
+      assert.deepStrictEqual(
+        log.reactions.map((row) => row.status),
+        ["failed"]
+      )
+      assert.deepStrictEqual(
+        log.events.map((row) => row.tag),
+        ["InvoiceIssued", "InvoicePaid"]
+      )
+    }).pipe(Effect.provide(makeLayer(false, Layer.empty, WritesThenFailsReactionHandler)))
+  )
+
+  it.live("runs a plain reaction in one transaction, so a command waits until it commits", () =>
+    Effect.gen(function* () {
+      // Arrange
+      gate.opened = yield* Deferred.make<void>()
+      const will = yield* Will
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_4", total: 300 })
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_4" })
+      yield* Effect.yieldNow
+      // Act
+      const issuing = yield* Effect.forkChild(will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_5", total: 50 }))
+      yield* Effect.sleep("20 millis")
+      const waited = issuing.pollUnsafe() === undefined
+      yield* Deferred.succeed(gate.opened, undefined)
+      yield* Fiber.join(issuing)
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.isTrue(waited)
+      assert.deepStrictEqual(
+        log.events.map((row) => row.tag),
+        ["InvoiceIssued", "InvoicePaid", "ReceiptSent", "InvoiceIssued"]
+      )
+    }).pipe(Effect.provide(makeLayer(false, Layer.empty, WaitsReactionHandler)))
   )
 
   it.effect("runs a durable reaction as a workflow", () =>
@@ -238,6 +388,46 @@ describe("Will", () => {
       )
       assert.include(sent, "inv_4")
     }).pipe(Effect.provide(makeLayer(true)))
+  )
+
+  it.live("retries a durable reaction on the schedule the world gives, over its own", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      flaky.failures = 2
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_8", total: 20 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_8" })
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.strictEqual(flaky.failures, 0)
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.tag, row.status]),
+        [["SendReceipt", "done"]]
+      )
+    }).pipe(Effect.provide(makeRetriedLayer(Will.durableRetry(Schedule.recurs(2)))))
+  )
+
+  it.live("gives up on a durable reaction when the world's schedule for it runs out", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      flaky.failures = 1
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_9", total: 20 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_9" })
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.strictEqual(flaky.failures, 0)
+      assert.deepStrictEqual(
+        log.reactions.map((row) => [row.tag, row.status]),
+        [["SendReceipt", "failed"]]
+      )
+    }).pipe(
+      Effect.provide(makeRetriedLayer(Will.durableRetry(Schedule.recurs(0), { reactions: [SendReceiptReaction] })))
+    )
   )
 
   it.effect("runs a reaction that was pending when the process stopped", () =>

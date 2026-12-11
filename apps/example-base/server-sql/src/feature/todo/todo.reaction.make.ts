@@ -5,7 +5,7 @@ import {
   NotificationSentEvent,
   TodoAddedEvent,
   TodoCompletedEvent
-} from "./todo.event.ts"
+} from "./todo.event.make.ts"
 
 export class NotifyAssigneeReaction extends Reaction.Service<NotifyAssigneeReaction>()("NotifyAssignee", {
   on: TodoAddedEvent,

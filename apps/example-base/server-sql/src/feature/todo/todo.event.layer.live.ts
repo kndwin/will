@@ -6,7 +6,7 @@ import {
   NotificationSentEvent,
   TodoAddedEvent,
   TodoCompletedEvent
-} from "./todo.event.ts"
+} from "./todo.event.make.ts"
 
 export const TodoAddedEventHandler = TodoAddedEvent.toLayer(
   Effect.map(

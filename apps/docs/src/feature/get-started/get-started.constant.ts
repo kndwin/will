@@ -35,7 +35,7 @@ export const getStartedPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "Start with the events: the facts the module records. Each is an Event.Service class and has a tag, a payload Schema and a key."
         },
-        { _tag: "Code", title: "invoice.event.ts", code: eventCode, language: "ts" }
+        { _tag: "Code", title: "invoice.event.make.ts", code: eventCode, language: "ts" }
       ]
     },
     {
@@ -45,8 +45,8 @@ export const getStartedPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "A command is the only way in. It names its payload and the events it may write, and its handler reads the tables, decides, and returns events. It never writes a row itself."
         },
-        { _tag: "Code", title: "invoice.command.ts", code: commandCode, language: "ts" },
-        { _tag: "Code", title: "invoice.command-handler.ts", code: commandHandlerCode, language: "ts" }
+        { _tag: "Code", title: "invoice.command.make.ts", code: commandCode, language: "ts" },
+        { _tag: "Code", title: "invoice.command.layer.live.ts", code: commandHandlerCode, language: "ts" }
       ]
     },
     {
@@ -56,7 +56,7 @@ export const getStartedPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "An event's handler is its projection: it says what the event does to a table, and that is all an event can do. Will appends a command's events and runs their projections in one transaction, so the tables are never behind the log."
         },
-        { _tag: "Code", title: "invoice.event-handler.ts", code: eventHandlerCode, language: "ts" }
+        { _tag: "Code", title: "invoice.event.layer.live.ts", code: eventHandlerCode, language: "ts" }
       ]
     },
     {
@@ -66,8 +66,8 @@ export const getStartedPage: typeof PageSchema.Type = {
           _tag: "Text",
           text: "Everything that isn't a table write goes in a reaction: it runs after an event has committed, and returns new events. Pipe its handler through SendReceiptReaction.durable and the runtime runs it once per event and retries it on a schedule; the handler stays a plain Effect."
         },
-        { _tag: "Code", title: "invoice.reaction.ts", code: reactionCode, language: "ts" },
-        { _tag: "Code", title: "invoice.reaction-handler.ts", code: reactionHandlerCode, language: "ts" }
+        { _tag: "Code", title: "invoice.reaction.make.ts", code: reactionCode, language: "ts" },
+        { _tag: "Code", title: "invoice.reaction.layer.live.ts", code: reactionHandlerCode, language: "ts" }
       ]
     },
     {

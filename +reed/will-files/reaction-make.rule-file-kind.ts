@@ -1,7 +1,7 @@
 import * as RuleFileKind from "@kndwin/reed/RuleFileKind"
 
-export const ReactionFileKind = RuleFileKind.make({
-  suffix: ".reaction.ts",
+export const ReactionMakeFileKind = RuleFileKind.make({
+  suffix: ".reaction.make.ts",
   pure: true,
   exports: { all: /^[A-Z]\w*Reaction$/, expected: "…Reaction" }
 })

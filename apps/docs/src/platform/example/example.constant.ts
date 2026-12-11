@@ -36,7 +36,7 @@ export class InvoiceFlaggedEvent extends Event.Service<InvoiceFlaggedEvent>()("I
 
 export const commandCode = `import * as Command from "@will/core/command"
 import { Schema } from "effect"
-import { InvoicePaidEvent } from "./invoice.event.ts"
+import { InvoicePaidEvent } from "./invoice.event.make.ts"
 
 export class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
   invoiceId: Schema.String
@@ -56,8 +56,8 @@ export class PayInvoiceCommand extends Command.Service<PayInvoiceCommand>()("Pay
 
 export const commandHandlerCode = `import { Effect } from "effect"
 import { SqlClient } from "effect/sql"
-import { InvoiceNotOpenError, PayInvoiceCommand } from "./invoice.command.ts"
-import { InvoicePaidEvent } from "./invoice.event.ts"
+import { InvoiceNotOpenError, PayInvoiceCommand } from "./invoice.command.make.ts"
+import { InvoicePaidEvent } from "./invoice.event.make.ts"
 
 // the handler is a Layer for the command: Will.layer won't build without it
 export const PayInvoiceCommandHandler = PayInvoiceCommand.toLayer(({ payload }) =>
@@ -88,7 +88,7 @@ import {
   InvoicePaidEvent,
   ReceiptFailedEvent,
   ReceiptSentEvent
-} from "./invoice.event.ts"
+} from "./invoice.event.make.ts"
 
 // the handler is a Layer for the event: Will.layer won't build without it
 // it takes the SqlClient when the layer is built,
@@ -137,7 +137,7 @@ import {
   InvoicePaidEvent,
   ReceiptFailedEvent,
   ReceiptSentEvent
-} from "./invoice.event.ts"
+} from "./invoice.event.make.ts"
 
 export class SendReceiptReaction extends Reaction.Service<SendReceiptReaction>()("SendReceipt", {
 
@@ -165,8 +165,8 @@ import {
   InvoiceFlaggedEvent,
   ReceiptFailedEvent,
   ReceiptSentEvent
-} from "./invoice.event.ts"
-import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.ts"
+} from "./invoice.event.make.ts"
+import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.make.ts"
 import { Mailer } from "./mailer.service.ts"
 
 export const SendReceiptReactionHandler = SendReceiptReaction.toLayer(
@@ -208,21 +208,21 @@ export const FlagInvoiceReactionHandler = FlagInvoiceReaction.toLayer(({ cause }
 
 export const runCode = `import { Will } from "@will/core/will"
 import { Effect, Layer } from "effect"
-import { PayInvoiceCommandHandler } from "./invoice.command-handler.ts"
-import { PayInvoiceCommand } from "./invoice.command.ts"
+import { PayInvoiceCommandHandler } from "./invoice.command.layer.live.ts"
+import { PayInvoiceCommand } from "./invoice.command.make.ts"
 import {
   InvoiceClosedEventHandler,
   InvoiceFlaggedEventHandler,
   InvoicePaidEventHandler,
   ReceiptFailedEventHandler,
   ReceiptSentEventHandler
-} from "./invoice.event-handler.ts"
+} from "./invoice.event.layer.live.ts"
 import {
   CloseInvoiceReactionHandler,
   FlagInvoiceReactionHandler,
   SendReceiptReactionHandler
-} from "./invoice.reaction-handler.ts"
-import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.ts"
+} from "./invoice.reaction.layer.live.ts"
+import { CloseInvoiceReaction, FlagInvoiceReaction, SendReceiptReaction } from "./invoice.reaction.make.ts"
 
 // declarations only: the commands and reactions Will runs
 export const WillLive = Will.layer({

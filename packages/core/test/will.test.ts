@@ -8,6 +8,7 @@ import * as Command from "../src/feature/command/command.make.ts"
 import * as Event from "../src/platform/event/event.make.ts"
 import * as Reaction from "../src/feature/reaction/reaction.make.ts"
 import { WillMigration } from "../registry/table/effect-sql-sqlite/will.migration.ts"
+import { UnknownEventError } from "../src/platform/will/will.schema.ts"
 import { Will } from "../src/platform/will/will.service.ts"
 
 class InvoiceNotOpenError extends Schema.TaggedError<InvoiceNotOpenError>()("InvoiceNotOpenError", {
@@ -190,6 +191,69 @@ describe("Will", () => {
       const log = yield* will.log
       // Assert
       assert.strictEqual(error._tag, "InvoiceNotOpenError")
+      assert.deepStrictEqual([log.commands.length, log.events.length], [0, 0])
+    }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("appends events as facts: their rows are written and logged under one append, and no reaction runs", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      // Act
+      const appended = yield* will.append([
+        InvoiceIssuedEvent.make({ invoiceId: "inv_5", total: 90 }),
+        InvoicePaidEvent.make({ invoiceId: "inv_5", amount: 90 })
+      ])
+      yield* will.idle
+      const log = yield* will.log
+      const invoices = yield* sql`SELECT id, status FROM invoices`
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(invoices, [{ id: "inv_5", status: "paid" }])
+      assert.deepStrictEqual(receipts, [])
+      assert.deepStrictEqual(
+        log.commands.map((command) => [command.tag, command.payload]),
+        [["will.append", '{"react":false}']]
+      )
+      assert.deepStrictEqual(
+        log.events.map((event) => [event.tag, event.commandId]),
+        [
+          ["InvoiceIssued", appended.commandId],
+          ["InvoicePaid", appended.commandId]
+        ]
+      )
+      assert.deepStrictEqual(log.reactions, [])
+    }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("runs the reactions of appended events when asked to", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      yield* will.append([InvoiceIssuedEvent.make({ invoiceId: "inv_6", total: 40 })])
+      // Act
+      yield* will.append([InvoicePaidEvent.make({ invoiceId: "inv_6", amount: 40 })], { react: true })
+      yield* will.idle
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(receipts, [{ invoice_id: "inv_6" }])
+    }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("refuses to append an event no command or reaction declares, and writes nothing", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const stray = Event.Service<unknown>()("Stray", { payload: { id: Schema.String }, key: (payload) => payload.id })
+      // Act
+      const error = yield* Effect.flip(
+        will.append([InvoiceIssuedEvent.make({ invoiceId: "inv_7", total: 1 }), stray.make({ id: "x" })])
+      )
+      const log = yield* will.log
+      // Assert
+      assert.deepStrictEqual(error, new UnknownEventError({ tag: "Stray" }))
       assert.deepStrictEqual([log.commands.length, log.events.length], [0, 0])
     }).pipe(Effect.provide(makeLayer(false)))
   )

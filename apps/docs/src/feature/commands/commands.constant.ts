@@ -9,6 +9,11 @@ const record = `{
   "events": ["evt_01J9…"]
 }`
 
+const appendCode = `yield* will.append([
+  InvoiceIssuedEvent.make({ invoiceId: "inv_5", total: 90 }),
+  InvoicePaidEvent.make({ invoiceId: "inv_5", amount: 90 })
+])`
+
 export const commandsPage: typeof PageSchema.Type = {
   title: "Commands",
   summary:
@@ -74,6 +79,16 @@ export const commandsPage: typeof PageSchema.Type = {
           text: "Each run of a command is recorded with an id, and each event it writes carries that id. Events returned by a reaction carry it too, along with the event that caused the reaction. So any row in the log can be followed back to the one request that began it."
         },
         { _tag: "Code", title: "a recorded command", code: record, language: "plain" }
+      ]
+    },
+    {
+      heading: "Appending facts",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "will.append writes events without a command handler: facts imported from elsewhere, or the state a test starts from. Their rows and projections commit in one transaction, under a command tagged will.append, so they still have a command to follow back to. No reaction runs unless you pass { react: true }, and an event no command or reaction declares fails with UnknownEventError, writing nothing."
+        },
+        { _tag: "Code", title: "a test's starting state", code: appendCode, language: "ts" }
       ]
     }
   ]

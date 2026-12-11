@@ -50,3 +50,7 @@ export const DispatchedSchema = Schema.Struct({
 export class UnknownCommandError extends Schema.TaggedError<UnknownCommandError>()("UnknownCommandError", {
   tag: Schema.String
 }) {}
+
+export class UnknownEventError extends Schema.TaggedError<UnknownEventError>()("UnknownEventError", {
+  tag: Schema.String
+}) {}

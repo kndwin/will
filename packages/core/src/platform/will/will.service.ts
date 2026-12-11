@@ -11,7 +11,8 @@ import {
   CommandRowSchema,
   EventRowSchema,
   ReactionRowSchema,
-  UnknownCommandError
+  UnknownCommandError,
+  UnknownEventError
 } from "./will.schema.ts"
 
 interface BoundCommand {
@@ -71,6 +72,13 @@ export class Will extends Context.Service<
     ) => Effect.Effect<
       { readonly commandId: string; readonly events: ReadonlyArray<{ readonly id: string; readonly tag: string }> },
       C["error"]["Type"] | UnknownCommandError
+    >
+    readonly append: (
+      events: ReadonlyArray<Event.Written<string, unknown>>,
+      options?: { readonly react?: boolean | undefined }
+    ) => Effect.Effect<
+      { readonly commandId: string; readonly events: ReadonlyArray<{ readonly id: string; readonly tag: string }> },
+      UnknownEventError
     >
     readonly idle: Effect.Effect<void>
     readonly log: Effect.Effect<{
@@ -136,6 +144,10 @@ export class Will extends Context.Service<
           handle: Context.getUnsafe(context, reaction as any),
           durable: Option.getOrUndefined(Context.getOption(context, Reaction.makeDurableKey(reaction.tag)))
         }))
+        const declaredEvents: ReadonlyArray<Event.Any> = [
+          ...declared.commands.flatMap((command) => command.events),
+          ...reactions.flatMap((item) => item.reaction.events)
+        ]
         const projections = new Map<string, Event.Handle<Schema.Top>>(
           [
             ...declared.commands.flatMap((command) => command.events),
@@ -437,6 +449,34 @@ export class Will extends Context.Service<
               yield* start(appended.jobs)
               return { commandId, events: appended.records.map((record) => ({ id: record.id, tag: record.tag })) }
             }) as Effect.Effect<any, any>,
+          append: (events, options) =>
+            Effect.gen(function* () {
+              const unknown = events.find((event) => getEvent(declaredEvents, event._tag) === undefined)
+              if (unknown !== undefined) {
+                return yield* new UnknownEventError({ tag: unknown._tag })
+              }
+              const commandId = yield* nextId("cmd")
+              const createdAt = yield* Clock.currentTimeMillis
+              const react = options?.react ?? false
+              const appended = yield* Effect.orDie(
+                transact(
+                  Effect.gen(function* () {
+                    yield* sql`
+                      INSERT INTO will_commands (id, tag, payload, "createdAt")
+                      VALUES (${commandId}, ${"will.append"}, ${JSON.stringify({ react })}, ${createdAt})`
+                    const records = yield* Effect.forEach(events, (event) =>
+                      append(declaredEvents, event, commandId, null)
+                    )
+                    if (!react) {
+                      return { records, jobs: [] }
+                    }
+                    return { records, jobs: yield* enqueue(records) }
+                  })
+                )
+              )
+              yield* start(appended.jobs)
+              return { commandId, events: appended.records.map((record) => ({ id: record.id, tag: record.tag })) }
+            }),
           idle: FiberSet.awaitEmpty(fibers),
           log: Effect.gen(function* () {
             const commandRows = yield* sql`SELECT * FROM will_commands ORDER BY id`

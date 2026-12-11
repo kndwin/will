@@ -14,6 +14,18 @@ const appendCode = `yield* will.append([
   InvoicePaidEvent.make({ invoiceId: "inv_5", amount: 90 })
 ])`
 
+const scenarioCode = `it.live("paying sends a receipt", () =>
+  Effect.gen(function* () {
+    // Arrange
+    yield* Scenario.given(InvoiceIssuedEvent.make({ invoiceId: "inv_1", total: 120 }))
+    // Act
+    const result = yield* Scenario.when(PayInvoiceCommand, { invoiceId: "inv_1" })
+    // Assert
+    Scenario.assertWrote(result, [Scenario.like(InvoicePaidEvent, { amount: 120 })])
+    Scenario.assertReacted(result, [Scenario.like(ReceiptSentEvent, { invoiceId: "inv_1" })])
+  }).pipe(Effect.provide(Scenario.layer.pipe(Layer.provideMerge(World))))
+)`
+
 export const commandsPage: typeof PageSchema.Type = {
   title: "Commands",
   summary:
@@ -89,6 +101,16 @@ export const commandsPage: typeof PageSchema.Type = {
           text: "will.append writes events without a command handler: facts imported from elsewhere, or the state a test starts from. Their rows and projections commit in one transaction, under a command tagged will.append, so they still have a command to follow back to. No reaction runs unless you pass { react: true }, and an event no command or reaction declares fails with UnknownEventError, writing nothing."
         },
         { _tag: "Code", title: "a test's starting state", code: appendCode, language: "ts" }
+      ]
+    },
+    {
+      heading: "Testing a module",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "@will/core/scenario is a Scenario service over Will, for tests. given appends facts, run dispatches and waits for its reactions, and when does the same and returns what the command wrote, what its reactions wrote and which reactions failed. like(Event, fields) names only the fields a test cares about, typed by the event. assertReacted fails if a reaction failed that the test didn't name. Provide Scenario.layer over your Will layer."
+        },
+        { _tag: "Code", title: "invoice.test.ts", code: scenarioCode, language: "ts" }
       ]
     }
   ]

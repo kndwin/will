@@ -21,7 +21,9 @@
     "./call-stack": "./src/feature/call-stack/call-stack.pure.ts",
     "./call-stack-schema": "./src/feature/call-stack/call-stack.schema.ts",
     "./will": "./src/platform/will/will.service.ts",
-    "./will-schema": "./src/platform/will/will.schema.ts"
+    "./will-schema": "./src/platform/will/will.schema.ts",
+    "./scenario": "./src/platform/scenario/scenario.service.ts",
+    "./scenario-schema": "./src/platform/scenario/scenario.schema.ts"
   },
   "scripts": {
     "test": "vitest run"

@@ -4,6 +4,8 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat: `@will/core/scenario`, a `Scenario` service for tests: `given`, `run`, `when` (what a command wrote, what its
+  reactions wrote, which failed), `rows`, `like(Event, fields)`, `assertWrote`, `assertReacted` and `assertRows`.
 - feat: `Will.durableRetry(schedule, { reactions })` is a layer that replaces the retry schedule of every durable
   reaction, or of the ones listed, so a test need not wait out a production schedule.
 - feat: `will.append(events, { react })` writes events without a command handler, with their projections, in one

@@ -222,7 +222,40 @@ export class Will extends Context.Service<
               })
           )
 
-        const run = (job: Job): Effect.Effect<void> =>
+        const commit = (job: Job, written: ReadonlyArray<typeof WrittenEventSchema.Type>) =>
+          Effect.gen(function* () {
+            const records = yield* Effect.forEach(written, (event) =>
+              append(job.handler.reaction.events, event, job.cause.commandId, job.reactionId)
+            )
+            yield* finish(job.reactionId, { status: "done", error: null })
+            return yield* enqueue(records)
+          })
+
+        const runAtomic = (job: Job): Effect.Effect<void> =>
+          Effect.gen(function* () {
+            const exit = yield* Effect.exit(
+              sql.withTransaction(
+                Effect.gen(function* () {
+                  const written = yield* Effect.provideContext(runHandler(job.handler, job.cause), context)
+                  return yield* commit(job, written)
+                })
+              )
+            )
+            if (exit._tag === "Failure") {
+              yield* finish(job.reactionId, { status: "failed", error: Cause.pretty(exit.cause) })
+              return
+            }
+            yield* start(exit.value)
+          }).pipe(Effect.orDie)
+
+        const run = (job: Job): Effect.Effect<void> => {
+          if (job.handler.durable === undefined) {
+            return runAtomic(job)
+          }
+          return runDurable(job)
+        }
+
+        const runDurable = (job: Job): Effect.Effect<void> =>
           Effect.gen(function* () {
             yield* sql`UPDATE will_reactions SET status = 'running' WHERE id = ${job.reactionId}`
             const exit = yield* Effect.exit(Effect.provideContext(execute(job.handler, job.cause), context))
@@ -230,15 +263,7 @@ export class Will extends Context.Service<
               yield* finish(job.reactionId, { status: "failed", error: Cause.pretty(exit.cause) })
               return
             }
-            const jobs = yield* sql.withTransaction(
-              Effect.gen(function* () {
-                const records = yield* Effect.forEach(exit.value, (written) =>
-                  append(job.handler.reaction.events, written, job.cause.commandId, job.reactionId)
-                )
-                yield* finish(job.reactionId, { status: "done", error: null })
-                return yield* enqueue(records)
-              })
-            )
+            const jobs = yield* sql.withTransaction(commit(job, exit.value))
             yield* start(jobs)
           }).pipe(Effect.orDie)
 

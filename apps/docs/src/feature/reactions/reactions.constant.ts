@@ -16,7 +16,7 @@ export const reactionsPage: typeof PageSchema.Type = {
         { _tag: "Code", title: "invoice.reaction.make.ts", code: reactionCode, language: "ts" },
         {
           _tag: "Text",
-          text: "A reaction starts once its event has committed, never inside the command's transaction. The events it returns are appended and projected in a transaction of their own, and they can set off further reactions."
+          text: "A reaction starts once its event has committed, never inside the command's transaction. A plain reaction then runs in one transaction of its own: what its handler reads, the events it returns and their projections commit together, so nothing can change between the read and the write. A durable reaction's handler runs outside any transaction, since it calls the outside world, and the events it returns are appended in a transaction of their own. Either way they can set off further reactions."
         }
       ]
     },
@@ -29,12 +29,13 @@ export const reactionsPage: typeof PageSchema.Type = {
           rows: [
             ["Command handler", "yes", "no", "no", "yes"],
             ["Projection", "no", "yes", "no", "no"],
-            ["Reaction handler", "yes", "no", "yes", "yes"]
+            ["Plain reaction handler", "yes", "no", "no", "yes"],
+            ["Durable reaction handler", "yes", "no", "yes", "yes"]
           ]
         },
         {
           _tag: "Text",
-          text: "Sending mail, charging a card and calling another system all happen in a reaction. What it learned comes back as an event, so the outcome of a side effect is a recorded fact like any other."
+          text: "Sending mail, charging a card and calling another system all happen in a durable reaction, which runs outside a transaction and is retried; a plain reaction holds a transaction open while it runs, so it only reads and decides. What it learned comes back as an event, so the outcome of a side effect is a recorded fact like any other."
         }
       ]
     },
@@ -43,7 +44,7 @@ export const reactionsPage: typeof PageSchema.Type = {
       blocks: [
         {
           _tag: "Text",
-          text: "A reaction's row is written to will_reactions as pending in the transaction that appends its event, so an event can't commit without the reactions it owes. The row goes to running when the handler starts, and to done or failed when it ends; done is written in the same transaction as the events the handler returned. When Will.layer is built it picks up every row left pending or running: a pending one runs, a running durable one runs again, and a running plain one is recorded as failed, since nobody can tell how far it got. Will's tables must exist before the layer is built."
+          text: "A reaction's row is written to will_reactions as pending in the transaction that appends its event, so an event can't commit without the reactions it owes. A plain reaction goes from pending to done in the transaction that appends its events, or to failed if its handler fails, and then nothing it wrote is kept. If the process stops part way, the transaction rolls back and the row is still pending. A durable reaction's row goes to running when its handler starts, and to done or failed when it ends. When Will.layer is built it picks up every row left pending or running: a pending one runs, and a running durable one runs again. A plain row left running by an earlier version of Will is recorded as failed. Will's tables must exist before the layer is built."
         }
       ]
     },
@@ -58,12 +59,29 @@ export const reactionsPage: typeof PageSchema.Type = {
           _tag: "Table",
           columns: ["", "Plain", "Durable"],
           rows: [
-            ["Runs as", "an Effect", "the same Effect, inside a Workflow the runtime owns"],
-            ["After a failure", "is recorded as failed", "is retried on its Schedule"],
+            [
+              "Runs as",
+              "an Effect, in one transaction with the events it returns",
+              "the same Effect, inside a Workflow the runtime owns"
+            ],
+            ["After a failure", "is recorded as failed, and writes nothing", "is retried on its Schedule"],
             ["After a restart, if it had not started", "runs", "runs"],
-            ["After a restart, if it was running", "is recorded as failed, not run again", "runs again"],
-            ["Good for", "work that is cheap and safe to repeat", "payments, mail, anything slow or costly to repeat"]
+            ["After a restart, if it was running", "rolled back, so it runs again", "runs again"],
+            [
+              "Good for",
+              "decisions over the tables: closing a list, freeing a slot",
+              "payments, mail, anything slow or costly to repeat"
+            ]
           ]
+        }
+      ]
+    },
+    {
+      heading: "Why a plain reaction is one transaction",
+      blocks: [
+        {
+          _tag: "Text",
+          text: "A reaction often decides from the tables: CloseList writes ListCompleted only when no todo on the list is open. If it read in one transaction and appended in another, a command could commit in between: AddTodo adds an open todo after CloseList has read, and the list is closed with an open todo on it. Running the read, the events and their projections in one transaction leaves no gap. On SQLite, which has one writer, a command waits for the reaction to commit. On Postgres the transaction runs at the database's isolation level, as a command's does."
         }
       ]
     },

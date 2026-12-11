@@ -37,9 +37,12 @@ Scripts run on Bun, installed as a dev dependency. Use pnpm (the version is pinn
   goes on the handler's layer, piped through the reaction's own `durable`:
   `X.toLayer(handle).pipe(X.durable({ retry }))`, where `retry` is the `Schedule` a failed run is retried on. A
   handler's body is always a plain Effect: the runtime wraps it, so none imports `effect/workflow`.
-- A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event, then goes to
-  `running` and `done` or `failed`. `Will.layer` picks up rows left `pending` or `running` when it is built: it runs
-  them, except a plain reaction left `running`, which it records as failed. So Will's tables must exist first.
+- A reaction's `will_reactions` row is written as `pending` in the transaction that appends its event. A plain
+  reaction then runs in one transaction: its handler's reads, the events it returns, their projections and `done`
+  commit together, or it is marked `failed` and keeps nothing. A durable reaction's handler runs outside a transaction
+  (`running`), and its events are appended in a second one. `Will.layer` picks up rows left `pending` or `running`
+  when it is built and runs them, except a plain reaction left `running` by an older Will, which it records as failed.
+  So Will's tables must exist first.
 - An event, a command and a reaction are service classes (`Event.Service`, `Command.Service`, `Reaction.Service`), and a handler is a Layer for
   one (`X.toLayer(handle)`, `Layer.succeed(X, handle)`, or `Layer.effect` when it needs other services).
   `Will.layer` takes the classes and requires every handler, so a missing one is a type error. There is no `Module`

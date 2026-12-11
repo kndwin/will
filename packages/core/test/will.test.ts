@@ -1,6 +1,6 @@
 import { SqliteClient } from "@effect/sql-sqlite-node"
 import { assert, describe, it } from "@effect/vitest"
-import { Effect, Layer, Match, Schedule, Schema } from "effect"
+import { Deferred, Effect, Fiber, Layer, Match, Schedule, Schema } from "effect"
 import { SqlClient } from "effect/sql"
 import { WorkflowEngine } from "effect/workflow"
 import { getDeclaredStacks, getRecordedStack, getStackText } from "../src/feature/call-stack/call-stack.pure.ts"
@@ -95,6 +95,23 @@ const SendReceiptReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }
   })
 )
 
+const WritesThenFailsReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }) =>
+  withSql((sql) => sql`INSERT INTO receipts (invoice_id) VALUES (${cause.payload.invoiceId})`).pipe(
+    Effect.orDie,
+    Effect.andThen(new InvoiceNotOpenError({ invoiceId: cause.payload.invoiceId }))
+  )
+)
+
+const gate = { opened: Deferred.makeUnsafe<void>() }
+
+const WaitsReactionHandler = Layer.succeed(SendReceiptReaction, ({ cause }) =>
+  Effect.gen(function* () {
+    yield* Effect.orDie(withSql((sql) => sql`SELECT COUNT(*) AS count FROM invoices`))
+    yield* Deferred.await(gate.opened)
+    return [ReceiptSentEvent.make({ invoiceId: cause.payload.invoiceId })]
+  })
+)
+
 const invoice = {
   commands: [IssueInvoiceCommand, PayInvoiceCommand],
   reactions: [SendReceiptReaction]
@@ -130,12 +147,16 @@ const makeInterrupted = (status: string) =>
     })
   )
 
-const makeLayer = (durable: boolean, before: Layer.Layer<never, unknown, SqlClient.SqlClient> = Layer.empty) =>
+const makeLayer = (
+  durable: boolean,
+  before: Layer.Layer<never, unknown, SqlClient.SqlClient> = Layer.empty,
+  reactionHandler: Layer.Layer<SendReceiptReaction> = makeReactionHandler(durable)
+) =>
   Will.layer(invoice).pipe(
     Layer.provide([
       IssueInvoiceCommandHandler,
       PayInvoiceCommandHandler,
-      makeReactionHandler(durable),
+      reactionHandler,
       InvoiceIssuedEventHandler,
       InvoicePaidEventHandler,
       ReceiptSentEventHandler
@@ -197,6 +218,55 @@ describe("Will", () => {
         ].join("\n")
       )
     }).pipe(Effect.provide(makeLayer(false)))
+  )
+
+  it.effect("writes nothing from a plain reaction that fails, and records why", () =>
+    Effect.gen(function* () {
+      // Arrange
+      const will = yield* Will
+      const sql = yield* SqlClient.SqlClient
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_3", total: 300 })
+      // Act
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_3" })
+      yield* will.idle
+      const log = yield* will.log
+      const receipts = yield* sql`SELECT invoice_id FROM receipts`
+      // Assert
+      assert.deepStrictEqual(receipts, [])
+      assert.deepStrictEqual(
+        log.reactions.map((row) => row.status),
+        ["failed"]
+      )
+      assert.deepStrictEqual(
+        log.events.map((row) => row.tag),
+        ["InvoiceIssued", "InvoicePaid"]
+      )
+    }).pipe(Effect.provide(makeLayer(false, Layer.empty, WritesThenFailsReactionHandler)))
+  )
+
+  it.live("runs a plain reaction in one transaction, so a command waits until it commits", () =>
+    Effect.gen(function* () {
+      // Arrange
+      gate.opened = yield* Deferred.make<void>()
+      const will = yield* Will
+      yield* will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_4", total: 300 })
+      yield* will.dispatch(PayInvoiceCommand, { invoiceId: "inv_4" })
+      yield* Effect.yieldNow
+      // Act
+      const issuing = yield* Effect.forkChild(will.dispatch(IssueInvoiceCommand, { invoiceId: "inv_5", total: 50 }))
+      yield* Effect.sleep("20 millis")
+      const waited = issuing.pollUnsafe() === undefined
+      yield* Deferred.succeed(gate.opened, undefined)
+      yield* Fiber.join(issuing)
+      yield* will.idle
+      const log = yield* will.log
+      // Assert
+      assert.isTrue(waited)
+      assert.deepStrictEqual(
+        log.events.map((row) => row.tag),
+        ["InvoiceIssued", "InvoicePaid", "ReceiptSent", "InvoiceIssued"]
+      )
+    }).pipe(Effect.provide(makeLayer(false, Layer.empty, WaitsReactionHandler)))
   )
 
   it.effect("runs a durable reaction as a workflow", () =>

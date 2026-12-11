@@ -4,6 +4,7 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat!: a plain reaction runs in one transaction: what its handler reads, the events it returns, their projections and its `done` commit together, so no command can commit between its read and its write. A plain reaction that fails writes nothing. Durable reactions are unchanged.
 - chore!: Will files are named `.make.ts` for a declaration and `.layer.live.ts` for the Layer that implements it: `x.event.make.ts`, `x.command.make.ts`, `x.reaction.make.ts`, `x.event.layer.live.ts`, `x.command.layer.live.ts` and `x.reaction.layer.live.ts` replace `x.event.ts`, `x.command.ts`, `x.reaction.ts` and `x.…-handler.ts`. A client's effect-ui Commands stay in `x.command.ts`.
 - chore: `pure-files` now also checks private helpers: every top-level function in a pure file takes one object parameter (`object-input`) and is named `get…`, `compose…`, `is…`, `has…`, `should…` or `mapXToY` (`helper-names`). The helpers in the docs, `@will/core`'s call stack and the commit lint are rewritten to match.
 - chore: a `weft-components` rule keeps `style` attributes and class names out of `*.view.ts`. The docs and example views are rebuilt on Weft components (`Waterfall`, `Demo…`, `Content…`, `Hero`, new `Text` and `CodeBlock` options), and the demo's CSS is gone from `index.html`.

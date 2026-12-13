@@ -4,6 +4,8 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- feat: a command field that is `Schema.Redacted(…)` is written to `will_commands` as `<redacted>`, so a password
+  a handler checks is never kept in the log.
 - feat: `@will/core/scenario`, a `Scenario` service for tests: `given`, `run`, `when` (what a command wrote, what its
   reactions wrote, which failed), `rows`, `like(Event, fields)`, `assertWrote`, `assertReacted` and `assertRows`.
 - feat: `Will.durableRetry(schedule, { reactions })` is a layer that replaces the retry schedule of every durable

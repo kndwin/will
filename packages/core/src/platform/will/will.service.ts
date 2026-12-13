@@ -5,6 +5,7 @@ import type * as Command from "../../feature/command/command.make.ts"
 import type * as Event from "../event/event.make.ts"
 import * as Reaction from "../../feature/reaction/reaction.make.ts"
 import { getGraphIssues } from "../../feature/call-stack/call-stack.pure.ts"
+import { getLoggedPayload } from "../../feature/redact/redact.pure.ts"
 import {
   AppendedEventSchema,
   WrittenEventSchema,
@@ -455,7 +456,7 @@ export class Will extends Context.Service<
                   )
                   yield* Effect.orDie(sql`
                     INSERT INTO will_commands (id, tag, payload, "createdAt")
-                    VALUES (${commandId}, ${command.tag}, ${JSON.stringify(encoded)}, ${createdAt})`)
+                    VALUES (${commandId}, ${command.tag}, ${JSON.stringify(getLoggedPayload({ payload, encoded }))}, ${createdAt})`)
                   const records = yield* Effect.orDie(
                     Effect.forEach(written, (event) => append(handler.command.events, event, commandId, null))
                   )

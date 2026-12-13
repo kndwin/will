@@ -9,6 +9,17 @@ const record = `{
   "events": ["evt_01J9…"]
 }`
 
+const redactedCode = `export class SignInCommand extends Command.Service<SignInCommand>()("SignIn", {
+  payload: { email: Schema.String, password: Schema.Redacted(Schema.String) },
+  events: [StaffSignedInEvent],
+  error: CredentialsInvalidError
+}) {}`
+
+const redactedRecord = `{
+  "tag": "SignIn",
+  "payload": { "email": "sam@clinic.test", "password": "<redacted>" }
+}`
+
 const appendCode = `yield* will.append([
   InvoiceIssuedEvent.make({ invoiceId: "inv_5", total: 90 }),
   InvoicePaidEvent.make({ invoiceId: "inv_5", amount: 90 })
@@ -91,6 +102,17 @@ export const commandsPage: typeof PageSchema.Type = {
           text: "Each run of a command is recorded with an id, and each event it writes carries that id. Events returned by a reaction carry it too, along with the event that caused the reaction. So any row in the log can be followed back to the one request that began it."
         },
         { _tag: "Code", title: "a recorded command", code: record, language: "plain" }
+      ]
+    },
+    {
+      heading: "Secrets stay out of the log",
+      blocks: [
+        {
+          _tag: "Text",
+          text: 'The log keeps every command\'s payload, so a field a handler needs but the log must not keep, such as a password it checks, is declared as Schema.Redacted. The handler gets the value as a Redacted, and the payload written to will_commands has "<redacted>" in its place, at any depth.'
+        },
+        { _tag: "Code", title: "sign-in.command.make.ts", code: redactedCode, language: "ts" },
+        { _tag: "Code", title: "what will_commands keeps", code: redactedRecord, language: "plain" }
       ]
     },
     {

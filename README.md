@@ -25,9 +25,9 @@ write still sees it.
 Will owns the writes and nothing else. A read is a plain query over the tables, or a
 [Warp](https://github.com/kndwin/warp) shape that streams them, and never goes through Will.
 
-Will sits beside [Weft](https://github.com/kndwin/weft), a themeable design system,
-[Warp](https://github.com/kndwin/warp), an Effect-native sync engine, and [Reed](https://github.com/kndwin/reed),
-conventions as code.
+Will sits beside [Weft](https://github.com/kndwin/weft), a themeable design system;
+[Warp](https://github.com/kndwin/warp), an Effect-native sync engine; [Reed](https://github.com/kndwin/reed),
+conventions as code; and [Plan](https://plan.kndwin.dev), a language for specifying an app on them before it is built.
 
 ## Status
 

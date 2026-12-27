@@ -4,6 +4,8 @@ Each `v*` tag deploys the docs to [will.kndwin.dev](https://will.kndwin.dev). Re
 
 ## Unreleased
 
+- docs: every site in the family is listed under Related, and the introduction says how Will is used with [Plan](https://plan.kndwin.dev).
+- fix: text on the docs keeps its size on phones; iOS was enlarging some lines and not others.
 - feat: a command field that is `Schema.Redacted(…)` is written to `will_commands` as `<redacted>`, so a password
   a handler checks is never kept in the log.
 - feat: `@will/core/scenario`, a `Scenario` service for tests: `given`, `run`, `when` (what a command wrote, what its

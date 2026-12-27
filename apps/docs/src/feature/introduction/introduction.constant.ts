@@ -18,10 +18,20 @@ export const introductionCode: typeof BlockSchema.Type = {
   ]
 }
 
+export const planTitle = "Used with Plan"
+
+export const planText =
+  "Plan is a language for specifying an app before it is built. A plan declares its commands, events and reactions: plan generate writes the Will declarations and leaves you the handlers, and plan tla checks every order they can run in."
+
+export const planUrl = "https://plan.kndwin.dev"
+
 export const introductionPage: typeof PageSchema.Type = {
   title: "will",
   summary: "Commands, events and reactions for Effect: event sourcing that stays strongly consistent.",
-  sections: [{ heading: "How it fits", blocks: [commandStacks, eventStacks, introductionCode] }]
+  sections: [
+    { heading: "How it fits", blocks: [commandStacks, eventStacks, introductionCode] },
+    { heading: planTitle, blocks: [{ _tag: "Text", text: `${planText} ${planUrl}` }] }
+  ]
 }
 
 export const introductionPoints = [

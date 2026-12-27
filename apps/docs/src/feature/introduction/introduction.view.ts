@@ -8,7 +8,7 @@ import { Hero } from "../../platform/ui/content.ts"
 import { Grid } from "../../platform/ui/grid.ts"
 import { HStack, VStack } from "../../platform/ui/stack.ts"
 import { Text } from "../../platform/ui/text.ts"
-import { introductionPoints } from "./introduction.constant.ts"
+import { introductionPoints, planText, planTitle, planUrl } from "./introduction.constant.ts"
 
 export const IntroductionPage = <Msg>(
   h: Html.H<Msg>,
@@ -56,5 +56,10 @@ export const IntroductionPage = <Msg>(
             Text(h.p, { size: "2", tone: "muted", relaxed: true }).children(point.text)
           )
       )
+    ),
+    VStack(h.section, { gap: "2", align: "start" }).children(
+      Text(h.h2, { size: "5", weight: "semibold" }).children(planTitle),
+      Text(h.p, { size: "3", tone: "muted", relaxed: true }).children(planText),
+      ButtonLink(h.a.attr("href", planUrl), { tone: "neutral" }).children("See Plan")
     )
   )

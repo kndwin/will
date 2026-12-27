@@ -23,7 +23,7 @@
     "@effect/vitest": "4.2.0",
     "@weft/cli": "https://pkg.pr.new/kndwin/weft/@weft/cli@01280730894a449e8c2a3d72eb826c47c4503f6a",
     "@weft/vite": "https://pkg.pr.new/kndwin/weft/@weft/vite@01280730894a449e8c2a3d72eb826c47c4503f6a",
-    "alchemy": "2.0.0-beta.87",
+    "alchemy": "2.0.0-beta.88",
     "vite": "8.4.0",
     "vitest": "5.1.2"
   }
